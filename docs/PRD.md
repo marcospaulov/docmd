@@ -262,9 +262,9 @@ Legal/self-created fixtures in `tests/fixtures/`, metrics for execution time, pa
 - **M4:** OCR and Batch Processing
 - **M5:** Performance and Release
 
-## 19. GitHub repository and CI
+## 19. Repository and local verification
 
-Cross-platform CI (`ubuntu-latest`, `windows-latest`) running `fmt`, `clippy -D warnings`, `test`, and `build --release`.
+Git/GitHub CI pipelines (`.github/workflows/*`) are intentionally excluded across all milestones. Verification (`cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, and `cargo build --workspace --release`) is run locally.
 
 ## 20. Initial GitHub backlog
 

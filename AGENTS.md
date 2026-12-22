@@ -69,7 +69,7 @@ Every commit message MUST follow:
 ```
 
 - **Allowed types:** `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
-- **Recommended scopes:** `core`, `pdf`, `markdown`, `ocr`, `cli`, `workspace`, `fixtures`, `ci`, `docs`, `agents`, `skills`.
+- **Recommended scopes:** `core`, `pdf`, `markdown`, `ocr`, `cli`, `workspace`, `fixtures`, `docs`, `agents`, `skills`.
 - **Rules:** lowercase summary in imperative mood, no trailing period, subject line ≤ 72 characters. Use `!` after type/scope (e.g. `feat(core)!: ...`) or a `BREAKING CHANGE:` footer for breaking changes.
 
 ### 3. Git Flow CLI (`git flow`)
@@ -104,7 +104,7 @@ Use the installed `git flow` CLI (`classic` preset: trunk `main`, integration `d
 
 ## Verification Commands
 
-Run before completing any change:
+Run locally before completing any change (do **not** add Git/GitHub CI pipeline files such as `.github/workflows/*` unless explicitly requested):
 
 ```bash
 cargo fmt --all --check
@@ -114,7 +114,7 @@ cargo test --workspace
 
 ## Milestones
 
-- **M0:** Workspace foundation, core domain models, typed errors, CI, initial unit tests.
+- **M0:** Workspace foundation, core domain models, typed errors, initial unit tests.
 - **M1:** PDF extraction engine validation (`pdf-inspector`), adapter, classification, `inspect` command.
 - **M2:** Markdown formatter, heading/paragraph/list reconstruction, page markers, `standard` & `ai-ready` profiles.
 - **M3:** Header/footer detection, reading order, tables, structural regression tests.
