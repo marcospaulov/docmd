@@ -1,0 +1,63 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [7 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Title (Quadro de Vagas - Tabelas) /Author (DocuMD Fixtures) /Producer (DocuMD Fixture Generator) >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Length 1014 >>
+stream
+BT /F2 16 Tf 1 0 0 1 72 780 Tm (Quadro de Vagas e Cronograma) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 754 Tm (A tabela abaixo apresenta a distribuicao de cargos e remuneracoes:) Tj ET
+0.5 w 72 720 m 510 720 l S
+0.5 w 72 695 m 510 695 l S
+0.5 w 72 670 m 510 670 l S
+0.5 w 72 645 m 510 645 l S
+0.5 w 72 620 m 510 620 l S
+0.5 w 72 720 m 72 620 l S
+0.5 w 230 720 m 230 620 l S
+0.5 w 350 720 m 350 620 l S
+0.5 w 510 720 m 510 620 l S
+BT /F2 10 Tf 1 0 0 1 80 703 Tm (Cargo) Tj ET
+BT /F2 10 Tf 1 0 0 1 240 703 Tm (Vagas) Tj ET
+BT /F2 10 Tf 1 0 0 1 360 703 Tm (Remuneracao) Tj ET
+BT /F1 10 Tf 1 0 0 1 80 678 Tm (Analista de TI) Tj ET
+BT /F1 10 Tf 1 0 0 1 240 678 Tm (15) Tj ET
+BT /F1 10 Tf 1 0 0 1 360 678 Tm (R$ 12.500,00) Tj ET
+BT /F1 10 Tf 1 0 0 1 80 653 Tm (Auditor Fiscal) Tj ET
+BT /F1 10 Tf 1 0 0 1 240 653 Tm (8) Tj ET
+BT /F1 10 Tf 1 0 0 1 360 653 Tm (R$ 21.000,00) Tj ET
+BT /F1 10 Tf 1 0 0 1 80 628 Tm (Tecnico Judiciario) Tj ET
+BT /F1 10 Tf 1 0 0 1 240 628 Tm (30) Tj ET
+BT /F1 10 Tf 1 0 0 1 360 628 Tm (R$ 8.500,00) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000240 00000 n 
+0000000337 00000 n 
+0000000439 00000 n 
+0000001504 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R /Info 3 0 R >>
+startxref
+1640
+%%EOF
