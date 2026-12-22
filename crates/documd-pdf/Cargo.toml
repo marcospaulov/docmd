@@ -1,0 +1,19 @@
+[package]
+name = "documd-pdf"
+description = "PDF validation, classification, and replaceable extraction engine adapters for DocuMD."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+documd-core.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+pdf-inspector.workspace = true
+pdfmd.workspace = true
+
+[lints]
+workspace = true
