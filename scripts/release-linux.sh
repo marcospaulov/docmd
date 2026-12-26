@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds and packages a release archive for DocuMD on Linux.
+# Builds and packages a release archive for DocMD on Linux.
 #
 # Usage:
 #   ./scripts/release-linux.sh
@@ -47,17 +47,17 @@ if [[ -z "${VERSION}" ]]; then
   exit 1
 fi
 
-BUILD_ARGS=(build --release -p documd-cli --target "${TARGET}")
+BUILD_ARGS=(build --release -p docmd-cli --target "${TARGET}")
 FEATURE_SUFFIX=""
 if [[ "${WITH_OCR}" -eq 1 ]]; then
   BUILD_ARGS+=(--features ocr)
   FEATURE_SUFFIX="-ocr"
 fi
 
-echo "Building documd v${VERSION} for ${TARGET}${FEATURE_SUFFIX}..."
+echo "Building docmd v${VERSION} for ${TARGET}${FEATURE_SUFFIX}..."
 cargo "${BUILD_ARGS[@]}"
 
-BINARY_PATH="${REPO_ROOT}/target/${TARGET}/release/documd"
+BINARY_PATH="${REPO_ROOT}/target/${TARGET}/release/docmd"
 if [[ ! -x "${BINARY_PATH}" ]]; then
   echo "error: expected release binary not found at ${BINARY_PATH}" >&2
   exit 1
@@ -66,7 +66,7 @@ fi
 VERSION_OUT="$("${BINARY_PATH}" version)"
 echo "Smoke check passed: ${VERSION_OUT}"
 
-PACKAGE_NAME="documd-v${VERSION}-${TARGET}${FEATURE_SUFFIX}"
+PACKAGE_NAME="docmd-v${VERSION}-${TARGET}${FEATURE_SUFFIX}"
 mkdir -p "${OUT_DIR}"
 DIST_DIR="$(cd "${OUT_DIR}" && pwd)"
 STAGE_DIR="${DIST_DIR}/${PACKAGE_NAME}"
@@ -75,7 +75,7 @@ CHECKSUM_PATH="${ARCHIVE_PATH}.sha256"
 
 rm -rf "${STAGE_DIR}" "${ARCHIVE_PATH}"
 mkdir -p "${STAGE_DIR}"
-cp "${BINARY_PATH}" "${STAGE_DIR}/documd"
+cp "${BINARY_PATH}" "${STAGE_DIR}/docmd"
 cp "${REPO_ROOT}/README.md" "${STAGE_DIR}/README.md"
 cp "${REPO_ROOT}/LICENSE" "${STAGE_DIR}/LICENSE"
 

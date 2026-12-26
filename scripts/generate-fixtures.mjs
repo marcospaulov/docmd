@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Deterministic, zero-dependency generator for DocuMD's synthetic PDF test fixtures.
+ * Deterministic, zero-dependency generator for DocMD's synthetic PDF test fixtures.
  * Produces spec-compliant PDF 1.4 documents with accurate xref tables, Type1 fonts,
  * vector grid lines (for tables), and real Image XObjects (for scanned/mixed pages).
  */
@@ -34,7 +34,7 @@ function lineOp(x1, y1, x2, y2) {
  * Build a valid PDF 1.4 binary Buffer from structured page specs.
  * Each page spec: { ops: string[], hasImage?: boolean }
  */
-function buildPdf({ title, author = "DocuMD Fixtures", pages }) {
+function buildPdf({ title, author = "DocMD Fixtures", pages }) {
   const objects = [];
   const addObj = (body) => {
     objects.push(body);
@@ -47,7 +47,7 @@ function buildPdf({ title, author = "DocuMD Fixtures", pages }) {
   const pagesId = addObj("");
   // 3: Info dictionary
   const infoId = addObj(
-    `<< /Title (${pdfEscape(title)}) /Author (${pdfEscape(author)}) /Producer (DocuMD Fixture Generator) >>`
+    `<< /Title (${pdfEscape(title)}) /Author (${pdfEscape(author)}) /Producer (DocMD Fixture Generator) >>`
   );
   // 4 & 5: Standard Type1 fonts with WinAnsiEncoding
   const fontRegularId = addObj(
