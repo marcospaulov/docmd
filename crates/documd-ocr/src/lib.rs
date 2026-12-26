@@ -1,11 +1,14 @@
-//! Optional selective OCR backend abstraction for `DocuMD`.
+//! Optional selective OCR backend abstraction and local engine implementations for `DocuMD`.
 //!
-//! OCR is disabled by default and isolated in this crate so standard conversions
-//! never pull heavy model runtimes.
+//! OCR is disabled by default and isolated in this crate so standard builds and conversions
+//! never pull heavy runtimes.
+
+pub mod tesseract;
 
 use std::path::Path;
 
 use documd_core::{OcrEngine, OcrError, Page, PageNumber};
+pub use tesseract::{TesseractConfig, TesseractOcrEngine, parse_ocr_text_to_elements};
 
 /// Placeholder OCR backend used when no concrete OCR runtime is configured.
 #[derive(Debug, Default, Clone, Copy)]
@@ -32,6 +35,7 @@ mod tests {
     #[test]
     fn disabled_ocr_engine_returns_not_enabled() -> Result<(), Box<dyn std::error::Error>> {
         let engine = DisabledOcrEngine;
+        assert!(!engine.is_available());
         let page = PageNumber::new(1)?;
         let result = engine.recognize_page(Path::new("scanned.pdf"), page);
         assert!(matches!(result, Err(OcrError::NotEnabled)));
