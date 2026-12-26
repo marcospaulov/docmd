@@ -86,16 +86,28 @@ impl From<CliOcrMode> for OcrMode {
     }
 }
 
+/// Shared Markdown emission flags for conversion commands.
+#[derive(Debug, Args)]
+pub struct MarkdownFlags {
+    /// Omit YAML frontmatter metadata from generated Markdown.
+    #[arg(long)]
+    pub no_frontmatter: bool,
+
+    /// Omit `<!-- Page: N -->` markers from generated Markdown.
+    #[arg(long)]
+    pub no_page_markers: bool,
+}
+
 /// Arguments for `documd convert`.
 #[derive(Debug, Args)]
 #[command(
-    after_help = "Examples:\n  documd convert edital.pdf\n  documd convert edital.pdf -o ./output --profile ai-ready\n  documd convert edital.pdf --ocr auto --overwrite"
+    after_help = "Examples:\n  documd convert edital.pdf\n  documd convert edital.pdf -o ./output --profile ai-ready\n  documd convert edital.pdf -o - --profile compact\n  documd convert edital.pdf -o edital.md --overwrite --json"
 )]
 pub struct ConvertArgs {
     /// Path to the source PDF file.
     pub input: PathBuf,
 
-    /// Output file or directory path (defaults to current directory).
+    /// Output file path, directory path, or '-' for stdout (defaults to current directory).
     #[arg(short, long)]
     pub output: Option<PathBuf>,
 
@@ -106,6 +118,10 @@ pub struct ConvertArgs {
     /// Optional OCR mode.
     #[arg(long, value_enum, default_value_t = CliOcrMode::Off)]
     pub ocr: CliOcrMode,
+
+    /// Markdown formatting options.
+    #[command(flatten)]
+    pub markdown: MarkdownFlags,
 
     /// Allow replacing an existing output file.
     #[arg(long)]

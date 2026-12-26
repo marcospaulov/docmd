@@ -16,6 +16,7 @@ license = "MIT"
 
 [workspace.dependencies]
 documd-core = { path = "crates/documd-core" }
+documd-markdown = { path = "crates/documd-markdown" }
 documd-pdf = { path = "crates/documd-pdf" }
 documd-ocr = { path = "crates/documd-ocr" }
 
