@@ -259,6 +259,10 @@ fn render_table(out: &mut String, table: &Table, profile: OutputProfile) {
     if !table.headers.is_empty() {
         write_table_row(out, &table.headers, col_count, compact);
         write_table_separator(out, col_count, compact);
+    } else if !table.rows.is_empty() {
+        // GFM tables require a header row and delimiter line for valid rendering.
+        write_table_row(out, &[], col_count, compact);
+        write_table_separator(out, col_count, compact);
     }
 
     for row in &table.rows {
