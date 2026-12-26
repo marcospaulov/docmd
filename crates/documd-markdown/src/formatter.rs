@@ -35,7 +35,7 @@ impl DocumentRenderer for MarkdownFormatter {
         let mut structured = reconstruct_document(document);
         apply_profile(&mut structured, config.profile);
 
-        let mut out = String::new();
+        let mut out = String::with_capacity(estimate_markdown_capacity(&structured));
 
         if config.include_frontmatter {
             write_frontmatter(&mut out, &structured, config);
@@ -47,6 +47,38 @@ impl DocumentRenderer for MarkdownFormatter {
 
         Ok(normalize_text(&out))
     }
+}
+
+fn estimate_markdown_capacity(document: &Document) -> usize {
+    let mut cap = 256_usize;
+    for page in &document.pages {
+        cap += 24;
+        for element in &page.elements {
+            cap += match element {
+                DocumentElement::Heading(h) => h.text.len() + 10,
+                DocumentElement::Paragraph(p) => p.text.len() + 4,
+                DocumentElement::List(list) => list
+                    .items
+                    .iter()
+                    .map(|item| item.text.len() + usize::from(item.depth) * 2 + 6)
+                    .sum(),
+                DocumentElement::Table(table) => {
+                    let header_bytes: usize = table.headers.iter().map(|c| c.len() + 4).sum();
+                    let row_bytes: usize = table
+                        .rows
+                        .iter()
+                        .flat_map(|row| row.iter())
+                        .map(|c| c.len() + 4)
+                        .sum();
+                    header_bytes + row_bytes + 32
+                }
+                DocumentElement::Image(img) => {
+                    img.alt_text.as_deref().map_or(16, |alt| alt.len() + 8)
+                }
+            };
+        }
+    }
+    cap
 }
 
 fn render_page(out: &mut String, page: &Page, config: &ConversionConfig) {
