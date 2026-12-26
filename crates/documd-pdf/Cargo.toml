@@ -8,11 +8,11 @@ license.workspace = true
 
 [dependencies]
 documd-core.workspace = true
+pdf-inspector.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
-pdf-inspector.workspace = true
 pdfmd.workspace = true
 
 [lints]
