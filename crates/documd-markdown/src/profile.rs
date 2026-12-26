@@ -53,11 +53,25 @@ fn strip_decorative_images(document: &mut Document) {
             DocumentElement::Image(image) => image
                 .alt_text
                 .as_deref()
-                .map(str::trim)
-                .is_some_and(|alt| !alt.is_empty()),
+                .is_some_and(has_meaningful_alt_text),
             _ => true,
         });
     }
+}
+
+fn has_meaningful_alt_text(raw: &str) -> bool {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return false;
+    }
+
+    let inner = trimmed
+        .strip_prefix('[')
+        .and_then(|s| s.strip_suffix(']'))
+        .map_or(trimmed, str::trim);
+
+    let lower = inner.to_ascii_lowercase();
+    !(lower == "image" || lower.starts_with("image:"))
 }
 
 const fn heading_level_from_u8(level: u8) -> HeadingLevel {
@@ -111,6 +125,10 @@ mod tests {
                 }),
                 DocumentElement::Image(Image {
                     alt_text: None,
+                    provenance: ElementProvenance::new(p1),
+                }),
+                DocumentElement::Image(Image {
+                    alt_text: Some("[Image: Im1]".to_owned()),
                     provenance: ElementProvenance::new(p1),
                 }),
                 DocumentElement::Image(Image {

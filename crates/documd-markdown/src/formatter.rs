@@ -205,7 +205,7 @@ fn render_element(out: &mut String, element: &DocumentElement, profile: OutputPr
             let alt = image
                 .alt_text
                 .as_deref()
-                .map(normalize_inline_text)
+                .map(normalize_image_alt)
                 .filter(|s| !s.is_empty())
                 .unwrap_or_else(|| "image".to_owned());
             let _ = writeln!(out, "![{alt}]()\n");
@@ -296,6 +296,15 @@ fn write_table_separator(out: &mut String, col_count: usize, compact: bool) {
 
 fn escape_table_cell(cell: &str) -> String {
     cell.replace('|', "\\|")
+}
+
+fn normalize_image_alt(raw: &str) -> String {
+    let normalized = normalize_inline_text(raw);
+    let unwrapped = normalized
+        .strip_prefix('[')
+        .and_then(|s| s.strip_suffix(']'))
+        .map_or(normalized.as_str(), str::trim);
+    unwrapped.replace('[', "\\[").replace(']', "\\]")
 }
 
 #[cfg(test)]
