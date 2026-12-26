@@ -105,16 +105,26 @@ pub fn normalize_text(input: &str) -> String {
 
     for raw_line in input.split('\n') {
         let without_cr = raw_line.strip_suffix('\r').unwrap_or(raw_line);
-        let cleaned = clean_line_end(without_cr);
+        let line_start = output.len();
 
-        if cleaned.is_empty() {
+        for ch in without_cr.chars() {
+            match ch {
+                '\u{00A0}' => output.push(' '),
+                '\u{00AD}' | '\u{200B}' | '\u{200C}' | '\u{200D}' | '\u{FEFF}' | '\r' => {}
+                c => output.push(c),
+            }
+        }
+
+        let trimmed_len = output[line_start..].trim_end().len();
+        output.truncate(line_start + trimmed_len);
+
+        if trimmed_len == 0 {
             consecutive_empty += 1;
             if consecutive_empty <= 1 && !output.is_empty() {
                 output.push('\n');
             }
         } else {
             consecutive_empty = 0;
-            output.push_str(&cleaned);
             output.push('\n');
         }
     }
@@ -124,20 +134,6 @@ pub fn normalize_text(input: &str) -> String {
     }
 
     output
-}
-
-fn clean_line_end(line: &str) -> String {
-    let mut cleaned = String::with_capacity(line.len());
-    for ch in line.chars() {
-        match ch {
-            '\u{00A0}' => cleaned.push(' '),
-            '\u{00AD}' | '\u{200B}' | '\u{200C}' | '\u{200D}' | '\u{FEFF}' | '\r' => {}
-            c => cleaned.push(c),
-        }
-    }
-    let trimmed_len = cleaned.trim_end().len();
-    cleaned.truncate(trimmed_len);
-    cleaned
 }
 
 #[cfg(test)]

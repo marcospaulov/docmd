@@ -24,6 +24,19 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 walkdir.workspace = true
 
+[dev-dependencies]
+criterion.workspace = true
+pdfmd.workspace = true
+
+[[bench]]
+name = "conversion_pipeline"
+path = "../../benches/conversion_pipeline.rs"
+harness = false
+
+[[example]]
+name = "quality_report"
+path = "../../benches/quality_report.rs"
+
 [features]
 default = []
 ocr = ["dep:documd-ocr"]

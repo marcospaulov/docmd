@@ -3,7 +3,6 @@
 //! Operates strictly on engine-independent [`documd_core`] domain models so reconstruction logic
 //! stays decoupled from any specific PDF extraction engine.
 
-use std::borrow::Cow;
 use std::collections::HashMap;
 
 use documd_core::{
@@ -11,7 +10,7 @@ use documd_core::{
     Paragraph,
 };
 
-use crate::boilerplate::{detect_headers_footers, strip_headers_footers};
+use crate::boilerplate::{BoilerplateReport, detect_headers_footers};
 use crate::normalizer::join_wrapped_lines;
 use crate::reading_order::{
     LayoutRegion, TextLine, order_columns_reading_order, segment_page_layout,
@@ -32,24 +31,18 @@ const MAX_LIST_DEPTH: u8 = 6;
 /// raw `Paragraph` spans with spatial/font provenance are grouped into semantic blocks.
 pub fn reconstruct_document(document: &Document) -> Document {
     let boilerplate = detect_headers_footers(document);
-    let source: Cow<'_, Document> = if boilerplate.is_empty() {
-        Cow::Borrowed(document)
-    } else {
-        Cow::Owned(strip_headers_footers(document, &boilerplate))
-    };
-
-    let typography = DocumentTypography::analyze(&source);
-    let pages = source
+    let typography = DocumentTypography::analyze(document, &boilerplate);
+    let pages = document
         .pages
         .iter()
-        .map(|page| reconstruct_page(page, &typography))
+        .map(|page| reconstruct_page(page, &boilerplate, &typography))
         .collect();
 
     Document {
-        metadata: source.metadata.clone(),
-        classification: source.classification,
+        metadata: document.metadata.clone(),
+        classification: document.classification,
         pages,
-        diagnostics: source.diagnostics.clone(),
+        diagnostics: document.diagnostics.clone(),
     }
 }
 
@@ -62,12 +55,15 @@ struct DocumentTypography {
 }
 
 impl DocumentTypography {
-    fn analyze(document: &Document) -> Self {
+    fn analyze(document: &Document, boilerplate: &BoilerplateReport) -> Self {
         let mut char_weight_by_bucket: HashMap<i32, usize> = HashMap::new();
         let mut heading_candidate_buckets: HashMap<i32, usize> = HashMap::new();
 
         for page in &document.pages {
-            for element in &page.elements {
+            for (idx, element) in page.elements.iter().enumerate() {
+                if boilerplate.is_flagged(page.number, idx) {
+                    continue;
+                }
                 let DocumentElement::Paragraph(paragraph) = element else {
                     continue;
                 };
@@ -159,11 +155,18 @@ impl DocumentTypography {
     }
 }
 
-fn reconstruct_page(page: &Page, typography: &DocumentTypography) -> Page {
+fn reconstruct_page(
+    page: &Page,
+    boilerplate: &BoilerplateReport,
+    typography: &DocumentTypography,
+) -> Page {
     let mut reconstructed = Vec::with_capacity(page.elements.len());
     let mut pending_spans: Vec<&Paragraph> = Vec::new();
 
-    for element in &page.elements {
+    for (idx, element) in page.elements.iter().enumerate() {
+        if boilerplate.is_flagged(page.number, idx) {
+            continue;
+        }
         match element {
             DocumentElement::Paragraph(paragraph) => pending_spans.push(paragraph),
             other => {
@@ -512,14 +515,31 @@ fn is_alpha_alinea(text: &str) -> bool {
 
 fn starts_with_legal_clause(text: &str) -> bool {
     let trimmed = text.trim_start();
-    let lower = trimmed.to_lowercase();
+    trimmed.starts_with('§')
+        || starts_with_ascii_ci(trimmed, "art.")
+        || starts_with_ascii_ci(trimmed, "art ")
+        || starts_with_ascii_ci(trimmed, "artigo ")
+        || starts_with_ascii_ci(trimmed, "paragrafo unico")
+        || starts_with_unicode_ci(trimmed, "parágrafo único")
+}
 
-    lower.starts_with("art.")
-        || lower.starts_with("art ")
-        || lower.starts_with("artigo ")
-        || lower.starts_with("paragrafo unico")
-        || lower.starts_with("parágrafo único")
-        || trimmed.starts_with('§')
+fn starts_with_ascii_ci(text: &str, prefix: &str) -> bool {
+    text.get(..prefix.len())
+        .is_some_and(|head| head.eq_ignore_ascii_case(prefix))
+}
+
+fn starts_with_unicode_ci(text: &str, lower_prefix: &str) -> bool {
+    let mut text_chars = text.chars();
+    for expected in lower_prefix.chars() {
+        let Some(actual) = text_chars.next() else {
+            return false;
+        };
+        let mut lower = actual.to_lowercase();
+        if lower.next() != Some(expected) || lower.next().is_some() {
+            return false;
+        }
+    }
+    true
 }
 
 fn ends_with_body_punctuation(text: &str) -> bool {

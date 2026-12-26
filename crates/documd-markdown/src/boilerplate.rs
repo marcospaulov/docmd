@@ -20,6 +20,7 @@ const TOP_MARGIN_RATIO: f32 = 0.88;
 const BOTTOM_MARGIN_RATIO: f32 = 0.12;
 const EXTREME_TOP_MARGIN_RATIO: f32 = 0.92;
 const EXTREME_BOTTOM_MARGIN_RATIO: f32 = 0.08;
+const MARGIN_PREFILTER_PAD_PT: f32 = 20.0;
 const MAX_EDGE_LINES: usize = 2;
 const SAME_LINE_Y_FACTOR: f32 = 0.45;
 const MAX_VERTICAL_DRIFT_PT: f32 = 14.0;
@@ -331,7 +332,7 @@ fn extract_page_margin_candidates(
     body_font_size: f32,
     effective_height: f32,
 ) -> Vec<MarginCandidate> {
-    let visual_lines = assemble_page_visual_lines(page, body_font_size);
+    let visual_lines = assemble_page_visual_lines(page, body_font_size, effective_height);
     if visual_lines.is_empty() {
         return Vec::new();
     }
@@ -367,7 +368,16 @@ fn extract_page_margin_candidates(
     candidates
 }
 
-fn assemble_page_visual_lines(page: &Page, body_font_size: f32) -> Vec<MarginLine> {
+fn assemble_page_visual_lines(
+    page: &Page,
+    body_font_size: f32,
+    effective_height: f32,
+) -> Vec<MarginLine> {
+    // Only spans near the top or bottom page edges can ever participate in running header/footer
+    // lines; pre-filtering skips ~85-95% of mid-page body spans before sorting and normalization.
+    let top_cutoff = effective_height * TOP_MARGIN_RATIO - MARGIN_PREFILTER_PAD_PT;
+    let bottom_cutoff = effective_height * BOTTOM_MARGIN_RATIO + MARGIN_PREFILTER_PAD_PT;
+
     let mut positioned: Vec<(usize, &Paragraph, BoundingBox)> = page
         .elements
         .iter()
@@ -376,6 +386,9 @@ fn assemble_page_visual_lines(page: &Page, body_font_size: f32) -> Vec<MarginLin
             DocumentElement::Paragraph(paragraph) => {
                 let bbox = paragraph.provenance.bbox?;
                 if !bbox.x.is_finite() || !bbox.y.is_finite() {
+                    return None;
+                }
+                if bbox.y < top_cutoff && bbox.y > bottom_cutoff {
                     return None;
                 }
                 Some((idx, paragraph, bbox))
@@ -733,20 +746,37 @@ fn is_prose_sentence(lower: &str) -> bool {
 
 fn starts_with_structural_prefix(text: &str) -> bool {
     let trimmed = text.trim_start();
-    let lower = trimmed.to_lowercase();
+    trimmed.starts_with('§')
+        || starts_with_ascii_ci(trimmed, "art.")
+        || starts_with_ascii_ci(trimmed, "art ")
+        || starts_with_ascii_ci(trimmed, "artigo ")
+        || starts_with_ascii_ci(trimmed, "paragrafo ")
+        || starts_with_unicode_ci(trimmed, "parágrafo ")
+        || starts_with_ascii_ci(trimmed, "secao ")
+        || starts_with_unicode_ci(trimmed, "seção ")
+        || starts_with_ascii_ci(trimmed, "capitulo ")
+        || starts_with_unicode_ci(trimmed, "capítulo ")
+        || starts_with_ascii_ci(trimmed, "questao ")
+        || starts_with_unicode_ci(trimmed, "questão ")
+}
 
-    lower.starts_with("art.")
-        || lower.starts_with("art ")
-        || lower.starts_with("artigo ")
-        || lower.starts_with("paragrafo ")
-        || lower.starts_with("parágrafo ")
-        || lower.starts_with("secao ")
-        || lower.starts_with("seção ")
-        || lower.starts_with("capitulo ")
-        || lower.starts_with("capítulo ")
-        || lower.starts_with("questao ")
-        || lower.starts_with("questão ")
-        || trimmed.starts_with('§')
+fn starts_with_ascii_ci(text: &str, prefix: &str) -> bool {
+    text.get(..prefix.len())
+        .is_some_and(|head| head.eq_ignore_ascii_case(prefix))
+}
+
+fn starts_with_unicode_ci(text: &str, lower_prefix: &str) -> bool {
+    let mut text_chars = text.chars();
+    for expected in lower_prefix.chars() {
+        let Some(actual) = text_chars.next() else {
+            return false;
+        };
+        let mut lower = actual.to_lowercase();
+        if lower.next() != Some(expected) || lower.next().is_some() {
+            return false;
+        }
+    }
+    true
 }
 
 fn quantize_y_band(y: f32) -> i32 {

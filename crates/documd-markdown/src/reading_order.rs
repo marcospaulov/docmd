@@ -272,10 +272,9 @@ fn segment_rows_into_regions(rows: &[VisualRow], body_font_size: f32, out: &mut 
             continue;
         }
 
-        let end = find_multi_column_window(rows, idx, body_font_size);
+        let (end, columns) = find_multi_column_window(rows, idx, body_font_size);
         let window = &rows[idx..end];
         let multi_row_count = window.iter().filter(|r| r.segments.len() >= 2).count();
-        let columns = project_columns(window, MIN_COLUMN_GUTTER_PT);
 
         if multi_row_count >= 2 && columns.len() >= 2 {
             flush_single_flow(&mut single_flow, out);
@@ -298,11 +297,15 @@ fn segment_rows_into_regions(rows: &[VisualRow], body_font_size: f32, out: &mut 
     flush_single_flow(&mut single_flow, out);
 }
 
-fn find_multi_column_window(rows: &[VisualRow], start: usize, body_font_size: f32) -> usize {
+fn find_multi_column_window(
+    rows: &[VisualRow],
+    start: usize,
+    body_font_size: f32,
+) -> (usize, Vec<ColumnBand>) {
     let mut end = start + 1;
     let mut current_columns = project_columns(&rows[start..end], MIN_COLUMN_GUTTER_PT);
     if current_columns.len() < 2 {
-        return end;
+        return (end, current_columns);
     }
 
     let max_bridge_gap = body_font_size * MAX_BRIDGE_VERTICAL_GAP_FACTOR;
@@ -317,7 +320,8 @@ fn find_multi_column_window(rows: &[VisualRow], start: usize, body_font_size: f3
         }
 
         if rows[j].segments.len() >= 2 {
-            let candidate_cols = project_columns(&rows[start..=j], MIN_COLUMN_GUTTER_PT);
+            let candidate_cols =
+                merge_row_into_columns(&current_columns, &rows[j], MIN_COLUMN_GUTTER_PT);
             if candidate_cols.len() >= 2 {
                 current_columns = candidate_cols;
                 end = j + 1;
@@ -335,15 +339,13 @@ fn find_multi_column_window(rows: &[VisualRow], start: usize, body_font_size: f3
             break;
         }
 
-        let has_later_multi_row = lookahead_has_compatible_multi_row(
-            rows,
-            start,
-            j + 1,
-            &current_columns,
-            max_bridge_gap,
-        );
+        let merged_with_single =
+            merge_row_into_columns(&current_columns, &rows[j], MIN_COLUMN_GUTTER_PT);
+        let has_later_multi_row =
+            lookahead_has_compatible_multi_row(rows, j + 1, &merged_with_single, max_bridge_gap);
 
         if has_later_multi_row || dy <= max_tail_gap {
+            current_columns = merged_with_single;
             end = j + 1;
             j += 1;
             continue;
@@ -352,12 +354,11 @@ fn find_multi_column_window(rows: &[VisualRow], start: usize, body_font_size: f3
         break;
     }
 
-    end
+    (end, current_columns)
 }
 
 fn lookahead_has_compatible_multi_row(
     rows: &[VisualRow],
-    window_start: usize,
     from: usize,
     columns: &[ColumnBand],
     max_gap: f32,
@@ -366,6 +367,7 @@ fn lookahead_has_compatible_multi_row(
     // Allow at most two consecutive sparse/wrapped single-segment bridge rows inside a table or
     // column section before requiring another multi-segment row.
     let mut single_streak = 1_usize;
+    let mut projected = columns.to_vec();
 
     while k < rows.len() && single_streak <= 2 {
         let dy = rows[k - 1].y - rows[k].y;
@@ -373,16 +375,54 @@ fn lookahead_has_compatible_multi_row(
             return false;
         }
         if rows[k].segments.len() >= 2 {
-            return project_columns(&rows[window_start..=k], MIN_COLUMN_GUTTER_PT).len() >= 2;
+            return merge_row_into_columns(&projected, &rows[k], MIN_COLUMN_GUTTER_PT).len() >= 2;
         }
-        if !fits_strictly_inside_one_column(&rows[k].segments[0], columns) {
+        if !fits_strictly_inside_one_column(&rows[k].segments[0], &projected) {
             return false;
         }
+        projected = merge_row_into_columns(&projected, &rows[k], MIN_COLUMN_GUTTER_PT);
         single_streak += 1;
         k += 1;
     }
 
     false
+}
+
+/// Incrementally merges one [`VisualRow`]'s segment intervals into an already-sorted, disjoint
+/// list of [`ColumnBand`]s, preserving exact equivalence with [`project_columns`] in O(C + S).
+fn merge_row_into_columns(
+    existing: &[ColumnBand],
+    row: &VisualRow,
+    min_gutter: f32,
+) -> Vec<ColumnBand> {
+    let mut intervals: Vec<(f32, f32)> = Vec::with_capacity(existing.len() + row.segments.len());
+    for col in existing {
+        intervals.push((col.left, col.right));
+    }
+    for seg in &row.segments {
+        if let Some(bbox) = seg.provenance.bbox {
+            intervals.push((bbox.x, bbox.x + bbox.width.max(0.0)));
+        }
+    }
+
+    if intervals.is_empty() {
+        return Vec::new();
+    }
+
+    intervals.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.total_cmp(&b.1)));
+
+    let mut merged: Vec<ColumnBand> = Vec::with_capacity(intervals.len());
+    for (left, right) in intervals {
+        if let Some(last) = merged.last_mut()
+            && left <= last.right + min_gutter
+        {
+            last.right = last.right.max(right);
+            continue;
+        }
+        merged.push(ColumnBand { left, right });
+    }
+
+    merged
 }
 
 fn fits_strictly_inside_one_column(segment: &TextLine, columns: &[ColumnBand]) -> bool {
