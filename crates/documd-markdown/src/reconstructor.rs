@@ -3,41 +3,53 @@
 //! Operates strictly on engine-independent [`documd_core`] domain models so reconstruction logic
 //! stays decoupled from any specific PDF extraction engine.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 
 use documd_core::{
-    BoundingBox, Document, DocumentElement, ElementProvenance, Heading, HeadingLevel, List,
-    ListItem, ListKind, Page, Paragraph,
+    BoundingBox, Document, DocumentElement, Heading, HeadingLevel, List, ListItem, ListKind, Page,
+    Paragraph,
 };
 
-use crate::normalizer::{join_wrapped_lines, normalize_inline_text};
+use crate::boilerplate::{detect_headers_footers, strip_headers_footers};
+use crate::normalizer::join_wrapped_lines;
+use crate::reading_order::{
+    LayoutRegion, TextLine, order_columns_reading_order, segment_page_layout,
+};
+use crate::table::try_reconstruct_table;
 
 const DEFAULT_BODY_FONT_SIZE: f32 = 11.0;
 const HEADING_SIZE_RATIO: f32 = 1.12;
-const SAME_LINE_Y_FACTOR: f32 = 0.45;
-const SAME_LINE_MAX_GAP_FACTOR: f32 = 2.5;
 const PARAGRAPH_LINE_GAP_FACTOR: f32 = 1.65;
 const HEADING_LINE_GAP_FACTOR: f32 = 1.5;
 const LIST_INDENT_STEP_PT: f32 = 14.0;
 const MAX_LIST_DEPTH: u8 = 6;
 
-/// Reconstructs headings, paragraphs, and lists across all pages of an extracted [`Document`].
+/// Reconstructs headings, paragraphs, lists, tables, and multi-column reading order across all
+/// pages of an extracted [`Document`], filtering high-confidence repeated page headers/footers.
 ///
 /// Pre-structured elements (`Heading`, `List`, `Table`, `Image`) are preserved as-is, while
 /// raw `Paragraph` spans with spatial/font provenance are grouped into semantic blocks.
 pub fn reconstruct_document(document: &Document) -> Document {
-    let typography = DocumentTypography::analyze(document);
-    let pages = document
+    let boilerplate = detect_headers_footers(document);
+    let source: Cow<'_, Document> = if boilerplate.is_empty() {
+        Cow::Borrowed(document)
+    } else {
+        Cow::Owned(strip_headers_footers(document, &boilerplate))
+    };
+
+    let typography = DocumentTypography::analyze(&source);
+    let pages = source
         .pages
         .iter()
         .map(|page| reconstruct_page(page, &typography))
         .collect();
 
     Document {
-        metadata: document.metadata.clone(),
-        classification: document.classification,
+        metadata: source.metadata.clone(),
+        classification: source.classification,
         pages,
-        diagnostics: document.diagnostics.clone(),
+        diagnostics: source.diagnostics.clone(),
     }
 }
 
@@ -177,26 +189,36 @@ fn reconstruct_page(page: &Page, typography: &DocumentTypography) -> Page {
     }
 }
 
-/// A single visual text line assembled from one or more adjacent spans on the same baseline.
-#[derive(Debug, Clone)]
-struct TextLine {
-    text: String,
-    provenance: ElementProvenance,
-    shares_visual_row: bool,
-}
-
-impl TextLine {
-    fn font_size_or(&self, fallback: f32) -> f32 {
-        valid_font_size(self.provenance.font_size).unwrap_or(fallback)
-    }
-}
-
 fn reconstruct_paragraph_run(
     spans: &[&Paragraph],
     typography: &DocumentTypography,
     out: &mut Vec<DocumentElement>,
 ) {
-    let lines = assemble_lines(spans, typography.body_font_size);
+    let regions = segment_page_layout(spans, typography.body_font_size);
+
+    for region in regions {
+        match region {
+            LayoutRegion::SingleFlow(lines) => {
+                reconstruct_line_stream(lines, typography, out);
+            }
+            LayoutRegion::MultiColumn(multi) => {
+                if let Some(table) = try_reconstruct_table(&multi, typography.body_font_size) {
+                    out.push(DocumentElement::Table(table));
+                } else {
+                    for column_lines in order_columns_reading_order(&multi) {
+                        reconstruct_line_stream(column_lines, typography, out);
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn reconstruct_line_stream(
+    lines: Vec<TextLine>,
+    typography: &DocumentTypography,
+    out: &mut Vec<DocumentElement>,
+) {
     let mut state = BlockBuilder::None;
 
     for line in lines {
@@ -214,89 +236,6 @@ fn reconstruct_paragraph_run(
     }
 
     state.flush(out);
-}
-
-fn assemble_lines(spans: &[&Paragraph], body_font_size: f32) -> Vec<TextLine> {
-    let mut lines: Vec<TextLine> = Vec::with_capacity(spans.len());
-
-    for span in spans {
-        let text = normalize_inline_text(&span.text);
-        if text.is_empty() {
-            continue;
-        }
-
-        let current = TextLine {
-            text,
-            provenance: span.provenance,
-            shares_visual_row: false,
-        };
-
-        if let Some(prev) = lines.last_mut()
-            && let (Some(prev_box), Some(curr_box)) =
-                (prev.provenance.bbox, current.provenance.bbox)
-        {
-            let ref_size = prev.font_size_or(current.font_size_or(body_font_size));
-            let same_baseline = (prev_box.y - curr_box.y).abs() <= ref_size * SAME_LINE_Y_FACTOR;
-
-            if same_baseline {
-                let gap = curr_box.x - (prev_box.x + prev_box.width);
-                let mergeable_horizontal =
-                    curr_box.x >= prev_box.x && gap < ref_size * SAME_LINE_MAX_GAP_FACTOR;
-
-                if mergeable_horizontal {
-                    merge_span_into_line(prev, &current, prev_box, curr_box);
-                    continue;
-                }
-
-                // Separate visual items on the same horizontal row (e.g., table cells or columns).
-                prev.shares_visual_row = true;
-                let mut separate = current;
-                separate.shares_visual_row = true;
-                lines.push(separate);
-                continue;
-            }
-        }
-
-        lines.push(current);
-    }
-
-    lines
-}
-
-fn merge_span_into_line(
-    target: &mut TextLine,
-    addition: &TextLine,
-    target_box: BoundingBox,
-    addition_box: BoundingBox,
-) {
-    if !target.text.ends_with(' ') && !addition.text.starts_with(' ') {
-        target.text.push(' ');
-    }
-    target.text.push_str(&addition.text);
-
-    let left = target_box.x.min(addition_box.x);
-    let right = (target_box.x + target_box.width).max(addition_box.x + addition_box.width);
-    let top = target_box.y.max(addition_box.y);
-    let height = target_box.height.max(addition_box.height);
-
-    target.provenance.bbox = Some(BoundingBox {
-        x: left,
-        y: top,
-        width: (right - left).max(0.0),
-        height,
-    });
-
-    // Only keep `is_bold = Some(true)` if the entire assembled line is bold.
-    target.provenance.is_bold = match (target.provenance.is_bold, addition.provenance.is_bold) {
-        (Some(a), Some(b)) => Some(a && b),
-        (Some(a), None) => Some(a),
-        (None, Some(b)) => Some(b),
-        (None, None) => None,
-    };
-
-    if let (Some(a), Some(b)) = (target.provenance.font_size, addition.provenance.font_size) {
-        target.provenance.font_size = Some(a.max(b));
-    }
 }
 
 enum BlockBuilder {
@@ -638,7 +577,9 @@ fn level_from_rank(rank: usize) -> HeadingLevel {
 
 #[cfg(test)]
 mod tests {
-    use documd_core::{DocumentClassification, DocumentMetadata, PageClassification, PageNumber};
+    use documd_core::{
+        DocumentClassification, DocumentMetadata, ElementProvenance, PageClassification, PageNumber,
+    };
 
     use super::*;
 
