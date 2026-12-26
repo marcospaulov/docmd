@@ -101,7 +101,7 @@ pub struct MarkdownFlags {
 /// Arguments for `documd convert`.
 #[derive(Debug, Args)]
 #[command(
-    after_help = "Examples:\n  documd convert edital.pdf\n  documd convert edital.pdf -o ./output --profile ai-ready\n  documd convert edital.pdf -o - --profile compact\n  documd convert edital.pdf -o edital.md --overwrite --json"
+    after_help = "Examples:\n  documd convert edital.pdf\n  documd convert edital.pdf -o ./output --profile ai-ready\n  documd convert edital.pdf -o - --profile compact\n  documd convert edital.pdf --ocr auto --ocr-lang por+eng\n  documd convert edital.pdf -o edital.md --overwrite --json"
 )]
 pub struct ConvertArgs {
     /// Path to the source PDF file.
@@ -118,6 +118,10 @@ pub struct ConvertArgs {
     /// Optional OCR mode.
     #[arg(long, value_enum, default_value_t = CliOcrMode::Off)]
     pub ocr: CliOcrMode,
+
+    /// OCR language code(s) passed to the OCR backend (e.g. 'eng', 'por+eng').
+    #[arg(long, env = "DOCUMD_OCR_LANG")]
+    pub ocr_lang: Option<String>,
 
     /// Markdown formatting options.
     #[command(flatten)]
