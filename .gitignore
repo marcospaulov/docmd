@@ -2,6 +2,6 @@
 /dist/
 **/*.rs.bk
 *.pdb
-.documd/
+.docmd/
 .DS_Store
 Thumbs.db

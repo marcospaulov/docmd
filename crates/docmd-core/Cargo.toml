@@ -1,0 +1,17 @@
+[package]
+name = "docmd-core"
+description = "Core domain models, extraction contracts, configuration, and typed errors for DocMD."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

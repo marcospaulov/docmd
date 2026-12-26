@@ -1,11 +1,11 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/documd-core",
-    "crates/documd-pdf",
-    "crates/documd-markdown",
-    "crates/documd-ocr",
-    "crates/documd-cli",
+    "crates/docmd-core",
+    "crates/docmd-pdf",
+    "crates/docmd-markdown",
+    "crates/docmd-ocr",
+    "crates/docmd-cli",
 ]
 
 [workspace.package]
@@ -15,10 +15,10 @@ rust-version = "1.88"
 license = "MIT"
 
 [workspace.dependencies]
-documd-core = { path = "crates/documd-core" }
-documd-markdown = { path = "crates/documd-markdown" }
-documd-pdf = { path = "crates/documd-pdf" }
-documd-ocr = { path = "crates/documd-ocr" }
+docmd-core = { path = "crates/docmd-core" }
+docmd-markdown = { path = "crates/docmd-markdown" }
+docmd-pdf = { path = "crates/docmd-pdf" }
+docmd-ocr = { path = "crates/docmd-ocr" }
 
 clap = { version = "4", features = ["derive", "env"] }
 criterion = "0.8"

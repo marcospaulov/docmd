@@ -1,4 +1,4 @@
-//! Reproducible Criterion benchmark suite for `DocuMD`.
+//! Reproducible Criterion benchmark suite for `DocMD`.
 //!
 //! Run all benchmarks with:
 //! ```bash
@@ -16,13 +16,13 @@ use std::hint::black_box;
 use std::path::PathBuf;
 
 use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
-use documd_core::{
+use docmd_core::{
     BoundingBox, ConversionConfig, ConversionPipeline, Document, DocumentClassification,
     DocumentElement, DocumentMetadata, DocumentRenderer, ElementProvenance, OutputProfile, Page,
     PageClassification, PageNumber, Paragraph, PdfExtractor, sha256_file,
 };
-use documd_markdown::MarkdownFormatter;
-use documd_pdf::PdfInspectorExtractor;
+use docmd_markdown::MarkdownFormatter;
+use docmd_pdf::PdfInspectorExtractor;
 
 const FIXTURES: [(&str, u64); 6] = [
     ("simple-text.pdf", 2),
@@ -40,7 +40,7 @@ fn fixture_path(name: &str) -> PathBuf {
 }
 
 fn synthetic_large_pdf_path() -> PathBuf {
-    std::env::temp_dir().join("documd_bench_synthetic_40p.pdf")
+    std::env::temp_dir().join("docmd_bench_synthetic_40p.pdf")
 }
 
 /// Builds a deterministic, spec-compliant 40-page synthetic PDF 1.4 study handbook with
@@ -63,7 +63,7 @@ fn generate_synthetic_pdf_bytes(page_count: usize) -> Vec<u8> {
     objects.push(Vec::new());
     // 3: Info
     objects.push(
-        b"<< /Title (Apostila Sintetica de Benchmark - 40 Paginas) /Author (DocuMD Bench) >>"
+        b"<< /Title (Apostila Sintetica de Benchmark - 40 Paginas) /Author (DocMD Bench) >>"
             .to_vec(),
     );
     // 4 & 5: Standard Helvetica Type1 fonts
@@ -225,12 +225,12 @@ fn build_synthetic_page_stream(page: usize, total: usize) -> String {
     ops
 }
 
-/// Builds a pure in-memory 50-page [`Document`] for isolating `documd-markdown` CPU performance.
+/// Builds a pure in-memory 50-page [`Document`] for isolating `docmd-markdown` CPU performance.
 fn build_synthetic_document(page_count: usize) -> Document {
     let mut doc = Document::new(
         DocumentMetadata {
             title: Some("Apostila Completa de Benchmark".to_owned()),
-            author: Some("DocuMD".to_owned()),
+            author: Some("DocMD".to_owned()),
             page_count,
             source_name: Some("apostila-50p.pdf".to_owned()),
         },

@@ -1,0 +1,45 @@
+[package]
+name = "docmd-cli"
+description = "Command-line interface for DocMD."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "docmd"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+docmd-core.workspace = true
+docmd-markdown.workspace = true
+docmd-ocr = { workspace = true, optional = true }
+docmd-pdf.workspace = true
+indicatif.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+walkdir.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true
+pdfmd.workspace = true
+
+[[bench]]
+name = "conversion_pipeline"
+path = "../../benches/conversion_pipeline.rs"
+harness = false
+
+[[example]]
+name = "quality_report"
+path = "../../benches/quality_report.rs"
+
+[features]
+default = []
+ocr = ["dep:docmd-ocr"]
+
+[lints]
+workspace = true

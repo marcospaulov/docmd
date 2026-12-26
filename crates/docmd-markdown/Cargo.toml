@@ -1,0 +1,15 @@
+[package]
+name = "docmd-markdown"
+description = "Structural reconstruction, normalization, and profile-aware Markdown formatting for DocMD."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+docmd-core.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true
