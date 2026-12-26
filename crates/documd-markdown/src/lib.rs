@@ -6,6 +6,7 @@ pub mod normalizer;
 pub mod profile;
 pub mod reading_order;
 pub mod reconstructor;
+pub mod table;
 
 pub use boilerplate::{
     BoilerplatePattern, BoilerplateReport, BoilerplateZone, MatchReason, detect_headers_footers,
@@ -19,3 +20,4 @@ pub use reading_order::{
     segment_page_layout,
 };
 pub use reconstructor::reconstruct_document;
+pub use table::try_reconstruct_table;
