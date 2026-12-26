@@ -16,6 +16,10 @@ impl OcrEngine for DisabledOcrEngine {
         "disabled"
     }
 
+    fn is_available(&self) -> bool {
+        false
+    }
+
     fn recognize_page(&self, _input: &Path, _page: PageNumber) -> Result<Page, OcrError> {
         Err(OcrError::NotEnabled)
     }

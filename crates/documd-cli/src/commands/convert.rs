@@ -55,6 +55,7 @@ pub fn run(args: &ConvertArgs) -> Result<(), DocuMdError> {
     let config = ConversionConfig {
         profile: args.profile.into(),
         ocr: args.ocr.into(),
+        ocr_lang: None,
         include_frontmatter: !args.markdown.no_frontmatter,
         include_page_markers: !args.markdown.no_page_markers,
         overwrite: args.overwrite,
