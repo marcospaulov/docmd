@@ -14,7 +14,6 @@ use std::collections::HashSet;
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::time::Instant;
 
 use docmd_core::{
@@ -476,7 +475,7 @@ fn read_peak_memory_kib() -> Option<u64> {
     {
         let pid = std::process::id();
         let script = format!("(Get-Process -Id {pid}).PeakWorkingSet64");
-        let output = Command::new("powershell")
+        let output = std::process::Command::new("powershell")
             .args(["-NoProfile", "-Command", &script])
             .output()
             .ok()?;
