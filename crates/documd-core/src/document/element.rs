@@ -13,6 +13,12 @@ pub struct ElementProvenance {
     pub bbox: Option<BoundingBox>,
     /// Optional font size in PDF points when supplied by the extraction engine.
     pub font_size: Option<f32>,
+    /// Optional bold font indicator when supplied by the extraction engine.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub is_bold: Option<bool>,
+    /// Optional italic font indicator when supplied by the extraction engine.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub is_italic: Option<bool>,
 }
 
 impl ElementProvenance {
@@ -22,6 +28,8 @@ impl ElementProvenance {
             page,
             bbox: None,
             font_size: None,
+            is_bold: None,
+            is_italic: None,
         }
     }
 }

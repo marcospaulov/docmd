@@ -4,6 +4,8 @@ pub mod element;
 pub mod metadata;
 pub mod page;
 
+use std::fmt;
+
 use serde::{Deserialize, Serialize};
 
 pub use element::{
@@ -27,6 +29,17 @@ pub enum DocumentClassification {
     Unknown,
 }
 
+impl fmt::Display for DocumentClassification {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::TextBased => f.write_str("text-based"),
+            Self::Scanned => f.write_str("scanned"),
+            Self::Mixed => f.write_str("mixed"),
+            Self::Unknown => f.write_str("unknown"),
+        }
+    }
+}
+
 /// Classification of an individual PDF page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -37,6 +50,16 @@ pub enum PageClassification {
     Scanned,
     /// Page has no extractable text or image content.
     Empty,
+}
+
+impl fmt::Display for PageClassification {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::TextBased => f.write_str("text-based"),
+            Self::Scanned => f.write_str("scanned"),
+            Self::Empty => f.write_str("empty"),
+        }
+    }
 }
 
 /// Diagnostic warning attached to a specific page to avoid silent data loss.
@@ -59,6 +82,9 @@ pub struct PageInspection {
     pub char_count: usize,
     /// Whether this page requires OCR to extract readable text.
     pub needs_ocr: bool,
+    /// Machine-readable reasons explaining why OCR is needed, when reported by the engine.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ocr_reasons: Vec<String>,
 }
 
 /// Result of inspecting a PDF prior to conversion.
@@ -147,6 +173,33 @@ mod tests {
         let json = serde_json::to_string(&doc)?;
         let decoded: Document = serde_json::from_str(&json)?;
         assert_eq!(decoded, doc);
+        Ok(())
+    }
+
+    #[test]
+    fn classifications_display_in_kebab_case() {
+        assert_eq!(DocumentClassification::TextBased.to_string(), "text-based");
+        assert_eq!(DocumentClassification::Scanned.to_string(), "scanned");
+        assert_eq!(DocumentClassification::Mixed.to_string(), "mixed");
+        assert_eq!(DocumentClassification::Unknown.to_string(), "unknown");
+        assert_eq!(PageClassification::TextBased.to_string(), "text-based");
+        assert_eq!(PageClassification::Scanned.to_string(), "scanned");
+        assert_eq!(PageClassification::Empty.to_string(), "empty");
+    }
+
+    #[test]
+    fn page_inspection_omits_empty_ocr_reasons_in_json() -> Result<(), Box<dyn std::error::Error>> {
+        let page = PageInspection {
+            number: PageNumber::new(1)?,
+            classification: PageClassification::TextBased,
+            char_count: 42,
+            needs_ocr: false,
+            ocr_reasons: Vec::new(),
+        };
+        let json = serde_json::to_string(&page)?;
+        assert!(!json.contains("ocr_reasons"));
+        let decoded: PageInspection = serde_json::from_str(&json)?;
+        assert_eq!(decoded, page);
         Ok(())
     }
 }

@@ -340,6 +340,7 @@ dependencies = [
  "documd-core",
  "documd-ocr",
  "documd-pdf",
+ "serde_json",
  "tracing-subscriber",
 ]
 
