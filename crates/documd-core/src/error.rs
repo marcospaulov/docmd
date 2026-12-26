@@ -32,6 +32,15 @@ pub enum DocuMdError {
         #[source]
         source: std::io::Error,
     },
+
+    /// One or more files failed during batch processing.
+    #[error("{failed} of {total} file(s) failed during batch conversion")]
+    BatchFailed {
+        /// Number of failed PDF conversions.
+        failed: usize,
+        /// Total number of discovered PDF files.
+        total: usize,
+    },
 }
 
 /// Errors produced while validating inputs, paths, or output guards.

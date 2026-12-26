@@ -150,16 +150,32 @@ pub struct InspectArgs {
     pub json: bool,
 }
 
+/// Execution behavior flags for `documd batch`.
+#[derive(Debug, Args)]
+pub struct BatchFlags {
+    /// Only inspect PDFs directly inside `INPUT_DIR` without descending into subdirectories.
+    #[arg(long)]
+    pub no_recursive: bool,
+
+    /// Ignore existing `.documd/manifest.json` cache entries and force reconversion.
+    #[arg(long)]
+    pub no_cache: bool,
+
+    /// Preview which files would be converted or skipped without writing any files.
+    #[arg(long)]
+    pub dry_run: bool,
+}
+
 /// Arguments for `documd batch`.
 #[derive(Debug, Args)]
 #[command(
-    after_help = "Examples:\n  documd batch ./documents -o ./markdown\n  documd batch ./documents -o ./markdown --profile ai-ready --dry-run"
+    after_help = "Examples:\n  documd batch ./documents -o ./markdown\n  documd batch ./documents -o ./markdown --profile ai-ready --jobs 4\n  documd batch ./documents -o ./markdown --ocr auto --ocr-lang por+eng\n  documd batch ./documents -o ./markdown --dry-run --json\n  documd batch ./documents -o ./markdown --no-cache --overwrite"
 )]
 pub struct BatchArgs {
     /// Source directory containing PDF files.
     pub input_dir: PathBuf,
 
-    /// Output directory for generated Markdown files.
+    /// Output directory for generated Markdown files and `.documd/manifest.json`.
     #[arg(short, long)]
     pub output: PathBuf,
 
@@ -171,13 +187,25 @@ pub struct BatchArgs {
     #[arg(long, value_enum, default_value_t = CliOcrMode::Off)]
     pub ocr: CliOcrMode,
 
-    /// Allow replacing existing output files.
+    /// OCR language code(s) passed to the OCR backend (e.g. 'eng', 'por+eng').
+    #[arg(long, env = "DOCUMD_OCR_LANG")]
+    pub ocr_lang: Option<String>,
+
+    /// Markdown formatting options.
+    #[command(flatten)]
+    pub markdown: MarkdownFlags,
+
+    /// Maximum parallel worker threads (defaults to available CPUs, bounded by OCR safety).
+    #[arg(short, long)]
+    pub jobs: Option<usize>,
+
+    /// Batch traversal, caching, and dry-run flags.
+    #[command(flatten)]
+    pub flags: BatchFlags,
+
+    /// Allow replacing existing output files when not satisfied by a valid cache hit.
     #[arg(long)]
     pub overwrite: bool,
-
-    /// Preview which files would be converted without writing any files.
-    #[arg(long)]
-    pub dry_run: bool,
 
     /// Emit machine-readable JSON batch summary to stdout.
     #[arg(long)]
@@ -237,13 +265,28 @@ mod tests {
             "./documents",
             "-o",
             "./markdown",
+            "--jobs",
+            "4",
+            "--no-cache",
+            "--no-recursive",
+            "--ocr",
+            "auto",
+            "--ocr-lang",
+            "por+eng",
+            "--no-frontmatter",
             "--dry-run",
         ])?;
         match cli.command {
             Command::Batch(args) => {
                 assert_eq!(args.input_dir, PathBuf::from("./documents"));
                 assert_eq!(args.output, PathBuf::from("./markdown"));
-                assert!(args.dry_run);
+                assert_eq!(args.jobs, Some(4));
+                assert!(args.flags.no_cache);
+                assert!(args.flags.no_recursive);
+                assert_eq!(OcrMode::from(args.ocr), OcrMode::Auto);
+                assert_eq!(args.ocr_lang.as_deref(), Some("por+eng"));
+                assert!(args.markdown.no_frontmatter);
+                assert!(args.flags.dry_run);
             }
             _ => panic!("expected batch command"),
         }
