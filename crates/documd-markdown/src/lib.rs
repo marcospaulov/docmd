@@ -4,4 +4,4 @@ pub mod formatter;
 pub mod normalizer;
 
 pub use formatter::MarkdownFormatter;
-pub use normalizer::normalize_text;
+pub use normalizer::{join_wrapped_lines, normalize_inline_text, normalize_text};
