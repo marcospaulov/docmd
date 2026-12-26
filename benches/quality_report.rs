@@ -1,4 +1,4 @@
-//! Reproducible speed, memory, and output-quality benchmark runner for `DocuMD` (PRD Section 17).
+//! Reproducible speed, memory, and output-quality benchmark runner for `DocMD` (PRD Section 17).
 //!
 //! Measures execution time, throughput (pages/sec), peak process memory, text recall, reading-order
 //! accuracy, estimated token count, output byte size across profiles, and selective OCR routing
@@ -6,8 +6,8 @@
 //!
 //! Run with:
 //! ```bash
-//! cargo run --release -p documd-cli --example quality_report
-//! cargo run --release -p documd-cli --example quality_report -- --json
+//! cargo run --release -p docmd-cli --example quality_report
+//! cargo run --release -p docmd-cli --example quality_report -- --json
 //! ```
 
 use std::collections::HashSet;
@@ -17,11 +17,11 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Instant;
 
-use documd_core::{
+use docmd_core::{
     ConversionConfig, ConversionPipeline, DocumentClassification, OutputProfile, PdfExtractor,
 };
-use documd_markdown::MarkdownFormatter;
-use documd_pdf::PdfInspectorExtractor;
+use docmd_markdown::MarkdownFormatter;
+use docmd_pdf::PdfInspectorExtractor;
 use serde::Serialize;
 
 const WARMUP_RUNS: usize = 3;
@@ -239,7 +239,7 @@ struct FixtureReport {
 
 #[derive(Debug, Serialize)]
 struct BenchmarkSummary {
-    documd_version: String,
+    docmd_version: String,
     os: String,
     arch: String,
     iterations_per_fixture: usize,
@@ -276,7 +276,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
 
     let summary = BenchmarkSummary {
-        documd_version: env!("CARGO_PKG_VERSION").to_owned(),
+        docmd_version: env!("CARGO_PKG_VERSION").to_owned(),
         os: std::env::consts::OS.to_owned(),
         arch: std::env::consts::ARCH.to_owned(),
         iterations_per_fixture: MEASURE_RUNS,
@@ -504,13 +504,13 @@ fn fixture_path(name: &str) -> PathBuf {
 
 fn write_synthetic_40p_pdf() -> Result<PathBuf, std::io::Error> {
     let path = std::env::temp_dir().join(format!(
-        "documd_quality_report_40p_{}.pdf",
+        "docmd_quality_report_40p_{}.pdf",
         std::process::id()
     ));
     let mut objects: Vec<Vec<u8>> = Vec::with_capacity(85);
     objects.push(Vec::new());
     objects.push(Vec::new());
-    objects.push(b"<< /Title (Apostila Sintetica 40 Paginas) /Author (DocuMD) >>".to_vec());
+    objects.push(b"<< /Title (Apostila Sintetica 40 Paginas) /Author (DocMD) >>".to_vec());
     objects.push(
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
             .to_vec(),
@@ -599,8 +599,8 @@ fn format_markdown_report(summary: &BenchmarkSummary) -> String {
     let mut out = String::new();
     let _ = writeln!(
         out,
-        "# DocuMD Benchmark Report (v{}, {}/{})\n",
-        summary.documd_version, summary.os, summary.arch
+        "# DocMD Benchmark Report (v{}, {}/{})\n",
+        summary.docmd_version, summary.os, summary.arch
     );
     let _ = writeln!(
         out,

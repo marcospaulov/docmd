@@ -1,4 +1,4 @@
-# DocuMD — Product Requirements Document (PRD)
+# DocMD — Product Requirements Document (PRD)
 
 **Version:** 1.0  
 **Status:** MVP defined  
@@ -9,7 +9,7 @@
 
 ## 1. Product overview
 
-DocuMD is a local-first command-line tool written in Rust that converts PDF documents into structured, AI-ready Markdown.
+DocMD is a local-first command-line tool written in Rust that converts PDF documents into structured, AI-ready Markdown.
 
 The project is intended to make study materials—especially public-service examination notices, textbooks, legislation, and course handouts—easier to process, search, and provide to AI tools.
 
@@ -154,7 +154,7 @@ The batch command should process PDF files from a directory and write correspond
 A cache entry should account for:
 
 - Source document hash.
-- DocuMD version.
+- DocMD version.
 - Extraction engine/version.
 - Output profile.
 - Relevant conversion options.
@@ -180,15 +180,15 @@ A JSON manifest is sufficient for the MVP. A database is not required.
 Use a Cargo workspace with separate crates. The CLI should depend on the internal processing crates, while the core domain should not depend on a particular PDF engine.
 
 ```text
-documd/
+docmd/
 ├── Cargo.toml
 ├── Cargo.lock
 ├── crates/
-│   ├── documd-core/
-│   ├── documd-pdf/
-│   ├── documd-markdown/
-│   ├── documd-cli/
-│   └── documd-ocr/
+│   ├── docmd-core/
+│   ├── docmd-pdf/
+│   ├── docmd-markdown/
+│   ├── docmd-cli/
+│   └── docmd-ocr/
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   └── adr/
@@ -206,7 +206,7 @@ The core crate should expose engine-independent types (`Document`, `DocumentMeta
 
 Hybrid strategy:
 - Reuse an existing Rust PDF extraction engine (`pdf-inspector` primary candidate, `pdfmd` comparison candidate).
-- Implement DocuMD's own adapter and engine-independent document model.
+- Implement DocMD's own adapter and engine-independent document model.
 - Implement custom structural reconstruction and Markdown normalization.
 - Keep the extraction engine replaceable.
 
@@ -231,7 +231,7 @@ PDF Input -> Input Validation -> PDF Classification
 
 ## 13. Structural algorithms
 
-Custom heuristics in `documd-markdown`: `HashMap` frequency analysis, `HashSet`, spatial sorting, clustering, sliding window, priority queue, graph relationships.
+Custom heuristics in `docmd-markdown`: `HashMap` frequency analysis, `HashSet`, spatial sorting, clustering, sliding window, priority queue, graph relationships.
 
 Header/footer detection must combine region position, normalized string similarity, frequency across pages, font, and page-number patterns — frequency alone must never remove content.
 
@@ -243,11 +243,11 @@ OCR modes: `off` (default), `auto`, `force`.
 
 ## 15. Output format
 
-YAML frontmatter (`title`, `source`, `pages`, `converter`, `profile`) + original PDF page markers (`<!-- Page: N -->`) + `.documd/manifest.json`.
+YAML frontmatter (`title`, `source`, `pages`, `converter`, `profile`) + original PDF page markers (`<!-- Page: N -->`) + `.docmd/manifest.json`.
 
 ## 16. Cache and manifest
 
-SHA-256 content hash + DocuMD version + extractor identity/version + output profile + conversion options stored in JSON manifest.
+SHA-256 content hash + DocMD version + extractor identity/version + output profile + conversion options stored in JSON manifest.
 
 ## 17. Testing and benchmarks
 

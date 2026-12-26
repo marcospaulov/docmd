@@ -1,4 +1,4 @@
-# DocuMD
+# DocMD
 
 **Convert PDF documents into clean, structured Markdown — locally, accurately, and with Rust.**
 
@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Platforms: Windows | Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-lightgrey.svg)](docs/adr/ADR-007-cross-platform-support.md)
 
-DocuMD is a local-first command-line tool written in Rust that converts PDF documents into structured, traceable, AI-ready Markdown without uploading files to external services.
+DocMD is a local-first command-line tool written in Rust that converts PDF documents into structured, traceable, AI-ready Markdown without uploading files to external services.
 
 ---
 
@@ -14,7 +14,7 @@ DocuMD is a local-first command-line tool written in Rust that converts PDF docu
 
 PDF files are built for fixed-page visual layout, not text reuse. Multi-column pages, wrapped lines, repeated headers and footers, tables, and mixed digital/scanned pages make raw PDF text difficult to read, search, or feed into downstream tools.
 
-DocuMD solves this locally on your machine:
+DocMD solves this locally on your machine:
 
 - **Local-first by design:** All inspection, text extraction, structural reconstruction, caching, and optional OCR run offline on your system. No network calls or cloud APIs are used.
 - **Traceable output:** Every converted page retains its 1-based source PDF reference (`<!-- Page: N -->`) and document metadata in YAML frontmatter, making it easy to verify extracted passages against the original file.
@@ -26,17 +26,17 @@ DocuMD solves this locally on your machine:
 All features below are implemented in the current codebase (`v0.1.0`):
 
 - **Pre-conversion PDF inspection (`inspect`):** Classifies documents (`text-based`, `scanned`, `mixed`, `unknown`) and individual pages (`text-based`, `scanned`, `empty`), reporting character counts and OCR recommendations in human-readable or `--json` format.
-- **Hybrid extraction pipeline:** Combines `pdf-inspector` behind a replaceable adapter trait (`documd-pdf`) with DocuMD's own engine-independent domain model (`documd-core`) and custom structural reconstruction (`documd-markdown`).
+- **Hybrid extraction pipeline:** Combines `pdf-inspector` behind a replaceable adapter trait (`docmd-pdf`) with DocMD's own engine-independent domain model (`docmd-core`) and custom structural reconstruction (`docmd-markdown`).
 - **Structural Markdown reconstruction:** Reconstructs headings, wrapped and de-hyphenated paragraphs, unordered/ordered/nested lists, spatial grid tables (GFM), and structured legal text (articles, paragraphs, Roman numerals, and alphabetic sub-items).
 - **Layout and noise intelligence:** Removes high-confidence repeated headers and footers using multi-signal detection (margin position, normalized similarity, cross-page frequency, font size, and page-number patterns) and recovers multi-column reading order via XY-cut segmentation.
 - **Configurable output profiles:** Choose between `standard`, `ai-ready`, and `compact` profiles, with optional `--no-frontmatter` and `--no-page-markers` flags.
 - **Optional selective OCR (`--features ocr`):** Disabled by default to keep standard builds lightweight and pure Rust. When compiled with `--features ocr`, `--ocr auto` runs local `pdftoppm` + `tesseract` only on pages classified as scanned, while `--ocr force` runs OCR on every page.
-- **Parallel batch processing with SHA-256 caching (`batch`):** Recursively converts directory trees in parallel using Rayon, mirrors directory layout, supports `--dry-run`, and skips unchanged files via `<output>/.documd/manifest.json`.
+- **Parallel batch processing with SHA-256 caching (`batch`):** Recursively converts directory trees in parallel using Rayon, mirrors directory layout, supports `--dry-run`, and skips unchanged files via `<output>/.docmd/manifest.json`.
 - **Safe, script-friendly CLI:** Atomic writes (temp file + sync + rename), overwrite protection (`--overwrite` required to replace existing files), `stdout` data / `stderr` logs & diagnostics separation, `--json` summaries, Unicode/whitespace path safety, and predictable exit codes (`0`, `1`, `2`).
 
 ## Installation
 
-DocuMD is currently distributed as source code (no crates.io package or published GitHub Release binaries exist yet). Local release scripts are included for building portable Windows and Linux archives.
+DocMD is currently distributed as source code (no crates.io package or published GitHub Release binaries exist yet). Local release scripts are included for building portable Windows and Linux archives.
 
 ### Prerequisites
 
@@ -54,19 +54,19 @@ git clone https://github.com/marcospaulov/documd.git
 cd documd
 
 # Standard build (pure Rust, no OCR runtime required)
-cargo install --path crates/documd-cli
+cargo install --path crates/docmd-cli
 
 # Or with optional selective OCR support
-cargo install --path crates/documd-cli --features ocr
+cargo install --path crates/docmd-cli --features ocr
 ```
 
 Alternatively, build the release binary without installing it into Cargo's bin directory:
 
 ```bash
-cargo build --release -p documd-cli
+cargo build --release -p docmd-cli
 # Binary location:
-#   Windows: .\target\release\documd.exe
-#   Linux:   ./target/release/documd
+#   Windows: .\target\release\docmd.exe
+#   Linux:   ./target/release/docmd
 ```
 
 ### Installing Optional OCR Prerequisites
@@ -83,7 +83,7 @@ winget install UB-Mannheim.TesseractOCR
 choco install poppler
 ```
 
-Ensure both `tesseract.exe` and `pdftoppm.exe` are on your `PATH`, or point DocuMD to them via `DOCUMD_TESSERACT_BIN` and `DOCUMD_PDFTOPPM_BIN`.
+Ensure both `tesseract.exe` and `pdftoppm.exe` are on your `PATH`, or point DocMD to them via `DOCMD_TESSERACT_BIN` and `DOCMD_PDFTOPPM_BIN`.
 
 **Linux (Debian / Ubuntu)**
 
@@ -118,16 +118,16 @@ To build stripped, LTO-optimized portable archives with SHA-256 checksums under 
 
 ## Quick Start
 
-1. **Install DocuMD** from source:
+1. **Install DocMD** from source:
 
    ```bash
-   cargo install --path crates/documd-cli
+   cargo install --path crates/docmd-cli
    ```
 
 2. **Convert a single PDF** (using an included test fixture):
 
    ```bash
-   documd convert tests/fixtures/simple-text.pdf -o ./output --profile ai-ready
+   docmd convert tests/fixtures/simple-text.pdf -o ./output --profile ai-ready
    ```
 
    Expected output:
@@ -146,11 +146,11 @@ To build stripped, LTO-optimized portable archives with SHA-256 checksums under 
    ```markdown
    ---
    title: "Guia de Estudo - Direito Constitucional"
-   author: "DocuMD Fixtures"
+   author: "DocMD Fixtures"
    source: "simple-text.pdf"
    pages: 2
    classification: "text-based"
-   converter: "documd"
+   converter: "docmd"
    profile: "ai-ready"
    ---
 
@@ -169,13 +169,13 @@ To build stripped, LTO-optimized portable archives with SHA-256 checksums under 
 Use `inspect` to check whether a document is text-based, scanned, or mixed before committing to OCR:
 
 ```bash
-documd inspect tests/fixtures/mixed-content.pdf
+docmd inspect tests/fixtures/mixed-content.pdf
 ```
 
 ```text
 File: tests/fixtures/mixed-content.pdf
 Title: Documento Misto - Texto e Anexo Escaneado
-Author: DocuMD Fixtures
+Author: DocMD Fixtures
 Engine: pdf-inspector
 Classification: mixed
 Pages: 2 total (1 text-based, 1 scanned, 0 empty)
@@ -184,13 +184,13 @@ Pages detail:
   page 1: text-based | chars=177 | ocr=no
   page 2: scanned | chars=0 | ocr=yes (scanned)
 
-Next step: documd convert "tests/fixtures/mixed-content.pdf" --ocr auto
+Next step: docmd convert "tests/fixtures/mixed-content.pdf" --ocr auto
 ```
 
 Pass `--json` for machine-readable inspection output suitable for scripts or AI agents:
 
 ```bash
-documd inspect tests/fixtures/mixed-content.pdf --json
+docmd inspect tests/fixtures/mixed-content.pdf --json
 ```
 
 ### Single PDF Conversion
@@ -199,19 +199,19 @@ Convert a PDF into the current directory (`edital.md`), a specific output direct
 
 ```bash
 # Writes ./edital.md in the current directory
-documd convert edital.pdf
+docmd convert edital.pdf
 
 # Writes ./output/edital.md using the ai-ready profile
-documd convert edital.pdf -o ./output --profile ai-ready
+docmd convert edital.pdf -o ./output --profile ai-ready
 
 # Writes to an explicit file path, replacing an existing file
-documd convert edital.pdf -o ./notes/edital-summary.md --overwrite
+docmd convert edital.pdf -o ./notes/edital-summary.md --overwrite
 
 # Streams Markdown directly to stdout
-documd convert edital.pdf -o - --profile compact
+docmd convert edital.pdf -o - --profile compact
 
 # Emits a JSON summary to stdout (when combined with `-o -`, embeds `markdown` in JSON)
-documd convert edital.pdf -o ./output --json
+docmd convert edital.pdf -o ./output --json
 ```
 
 **Output path resolution rules:**
@@ -227,16 +227,16 @@ Convert an entire directory tree of PDFs in parallel while preserving relative f
 
 ```bash
 # Preview what would be converted without writing files
-documd batch ./documents -o ./markdown --dry-run
+docmd batch ./documents -o ./markdown --dry-run
 
 # Convert recursively with 4 worker threads and the ai-ready profile
-documd batch ./documents -o ./markdown --profile ai-ready --jobs 4
+docmd batch ./documents -o ./markdown --profile ai-ready --jobs 4
 
 # Only convert PDFs in the top-level directory (non-recursive)
-documd batch ./documents -o ./markdown --no-recursive
+docmd batch ./documents -o ./markdown --no-recursive
 
 # Force full reconversion, ignoring cached entries
-documd batch ./documents -o ./markdown --no-cache --overwrite
+docmd batch ./documents -o ./markdown --no-cache --overwrite
 ```
 
 Example output on a first run and an immediate cached second run:
@@ -245,7 +245,7 @@ Example output on a first run and an immediate cached second run:
 Batch conversion: tests/fixtures -> ./markdown
 Engine: pdf-inspector | Profile: ai-ready | OCR: off | Jobs: 4 | Cache: on
 Files: 7 total (7 converted, 0 cached, 0 would-convert, 0 failed)
-Manifest: ./markdown/.documd/manifest.json
+Manifest: ./markdown/.docmd/manifest.json
   [converted] headers-footers.pdf -> headers-footers.md
   [converted] legal-document.pdf -> legal-document.md
   [converted] mixed-content.pdf -> mixed-content.md
@@ -255,25 +255,25 @@ Manifest: ./markdown/.documd/manifest.json
   [converted] tables.pdf -> tables.md
 ```
 
-On subsequent runs, DocuMD validates each file against `<output>/.documd/manifest.json` using a SHA-256 fingerprint covering the source PDF bytes, DocuMD version, extractor engine and version, output profile, OCR mode/backend/language, frontmatter/page-marker flags, and the on-disk output file's SHA-256 hash. Unchanged files are reported as `[cached]` and skipped.
+On subsequent runs, DocMD validates each file against `<output>/.docmd/manifest.json` using a SHA-256 fingerprint covering the source PDF bytes, DocMD version, extractor engine and version, output profile, OCR mode/backend/language, frontmatter/page-marker flags, and the on-disk output file's SHA-256 hash. Unchanged files are reported as `[cached]` and skipped.
 
 When `stderr` is an interactive terminal (and neither `--quiet`, `--json`, nor `--dry-run` is set), `batch` displays a progress bar on `stderr`.
 
 ### Optional Selective OCR
 
-OCR is disabled by default (`--ocr off`). When a scanned page is encountered with OCR disabled, DocuMD never silently drops the page—it emits a warning to `stderr` and writes an explicit placeholder notice under that page's `<!-- Page: N -->` marker.
+OCR is disabled by default (`--ocr off`). When a scanned page is encountered with OCR disabled, DocMD never silently drops the page—it emits a warning to `stderr` and writes an explicit placeholder notice under that page's `<!-- Page: N -->` marker.
 
-To process scanned or mixed PDFs, build DocuMD with `--features ocr` and install `pdftoppm` and `tesseract`:
+To process scanned or mixed PDFs, build DocMD with `--features ocr` and install `pdftoppm` and `tesseract`:
 
 ```bash
 # Selective OCR: extracts text natively on digital pages, runs OCR only on scanned pages
-documd convert mixed-content.pdf -o ./output --ocr auto --ocr-lang por+eng
+docmd convert mixed-content.pdf -o ./output --ocr auto --ocr-lang por+eng
 
 # Force OCR on every page (useful when embedded PDF text has broken font encoding)
-documd convert broken-fonts.pdf -o ./output --ocr force --ocr-lang eng
+docmd convert broken-fonts.pdf -o ./output --ocr force --ocr-lang eng
 
 # Batch conversion with selective OCR (concurrency is automatically capped to the OCR backend's safety limit, default 2)
-documd batch ./documents -o ./markdown --ocr auto --ocr-lang por+eng
+docmd batch ./documents -o ./markdown --ocr auto --ocr-lang por+eng
 ```
 
 **OCR notes and limitations:**
@@ -292,18 +292,20 @@ documd batch ./documents -o ./markdown --ocr auto --ocr-lang por+eng
 You can omit metadata or page markers on any profile:
 
 ```bash
-documd convert document.pdf -o ./output --no-frontmatter --no-page-markers
+docmd convert document.pdf -o ./output --no-frontmatter --no-page-markers
 ```
 
 ### Environment Variables
 
 | Variable | Default | Purpose |
 | :--- | :--- | :--- |
-| `DOCUMD_OCR_LANG` | `eng` | Default language code(s) for `--ocr-lang` (e.g., `por+eng`). |
-| `DOCUMD_TESSERACT_BIN` | `tesseract` | Path or executable name for Tesseract OCR (`--features ocr`). |
-| `DOCUMD_PDFTOPPM_BIN` | `pdftoppm` | Path or executable name for Poppler's `pdftoppm` (`--features ocr`). |
-| `DOCUMD_OCR_DPI` | `300` | Page rasterization DPI for OCR (clamped to `72..=600`). |
+| `DOCMD_OCR_LANG` | `eng` | Default language code(s) for `--ocr-lang` (e.g., `por+eng`). |
+| `DOCMD_TESSERACT_BIN` | `tesseract` | Path or executable name for Tesseract OCR (`--features ocr`). |
+| `DOCMD_PDFTOPPM_BIN` | `pdftoppm` | Path or executable name for Poppler's `pdftoppm` (`--features ocr`). |
+| `DOCMD_OCR_DPI` | `300` | Page rasterization DPI for OCR (clamped to `72..=600`). |
 | `RUST_LOG` | `warn` | Overrides tracing log filter (logs always write to `stderr`). |
+
+> **Migration note:** Legacy `DOCUMD_OCR_LANG`, `DOCUMD_TESSERACT_BIN`, `DOCUMD_PDFTOPPM_BIN`, and `DOCUMD_OCR_DPI` environment variables remain accepted as deprecated fallbacks (with a warning) when their `DOCMD_*` equivalents are unset.
 
 ### CLI Reference
 
@@ -320,10 +322,10 @@ documd convert document.pdf -o ./output --no-frontmatter --no-page-markers
 
 | Command | Summary |
 | :--- | :--- |
-| `documd inspect <INPUT>` | Validate and classify a PDF and its pages. |
-| `documd convert <INPUT>` | Convert a single PDF file to Markdown. |
-| `documd batch <INPUT_DIR> -o <OUTPUT>` | Convert a directory of PDFs in parallel with SHA-256 caching. |
-| `documd version` | Print `documd <version>`. |
+| `docmd inspect <INPUT>` | Validate and classify a PDF and its pages. |
+| `docmd convert <INPUT>` | Convert a single PDF file to Markdown. |
+| `docmd batch <INPUT_DIR> -o <OUTPUT>` | Convert a directory of PDFs in parallel with SHA-256 caching. |
+| `docmd version` | Print `docmd <version>`. |
 
 #### `inspect` Options
 
@@ -338,7 +340,7 @@ documd convert document.pdf -o ./output --no-frontmatter --no-page-markers
 | `-o`, `--output <OUTPUT>` | current dir | Output file path, directory path, or `-` for `stdout`. |
 | `--profile <PROFILE>` | `standard` | Output profile: `standard`, `ai-ready`, or `compact`. |
 | `--ocr <OCR>` | `off` | OCR mode: `off`, `auto`, or `force`. |
-| `--ocr-lang <OCR_LANG>` | `eng` (via env/backend) | OCR language code(s) (also reads `DOCUMD_OCR_LANG`). |
+| `--ocr-lang <OCR_LANG>` | `eng` (via env/backend) | OCR language code(s) (also reads `DOCMD_OCR_LANG`). |
 | `--no-frontmatter` | `false` | Omit YAML frontmatter metadata. |
 | `--no-page-markers` | `false` | Omit `<!-- Page: N -->` markers. |
 | `--overwrite` | `false` | Allow replacing an existing output file. |
@@ -348,15 +350,15 @@ documd convert document.pdf -o ./output --no-frontmatter --no-page-markers
 
 | Flag | Default | Description |
 | :--- | :--- | :--- |
-| `-o`, `--output <OUTPUT>` | *(required)* | Output directory for Markdown files and `.documd/manifest.json`. |
+| `-o`, `--output <OUTPUT>` | *(required)* | Output directory for Markdown files and `.docmd/manifest.json`. |
 | `--profile <PROFILE>` | `standard` | Output profile: `standard`, `ai-ready`, or `compact`. |
 | `--ocr <OCR>` | `off` | OCR mode: `off`, `auto`, or `force`. |
-| `--ocr-lang <OCR_LANG>` | `eng` (via env/backend) | OCR language code(s) (also reads `DOCUMD_OCR_LANG`). |
+| `--ocr-lang <OCR_LANG>` | `eng` (via env/backend) | OCR language code(s) (also reads `DOCMD_OCR_LANG`). |
 | `--no-frontmatter` | `false` | Omit YAML frontmatter metadata. |
 | `--no-page-markers` | `false` | Omit `<!-- Page: N -->` markers. |
 | `-j`, `--jobs <JOBS>` | available CPUs | Max parallel workers (capped to OCR safety limit when OCR is active; must be `>= 1`). |
 | `--no-recursive` | `false` | Process only PDFs directly inside `<INPUT_DIR>`. |
-| `--no-cache` | `false` | Ignore `.documd/manifest.json` and reconvert all discovered PDFs. |
+| `--no-cache` | `false` | Ignore `.docmd/manifest.json` and reconvert all discovered PDFs. |
 | `--dry-run` | `false` | Preview conversion/cache decisions without writing any files. |
 | `--overwrite` | `false` | Allow replacing existing output files on cache miss. |
 | `--json` | `false` | Emit machine-readable JSON batch summary to `stdout`. |
@@ -371,43 +373,43 @@ documd convert document.pdf -o ./output --no-frontmatter --no-page-markers
 
 ## How It Works
 
-DocuMD's conversion pipeline separates PDF parsing, optional OCR, and Markdown structural intelligence into distinct stages:
+DocMD's conversion pipeline separates PDF parsing, optional OCR, and Markdown structural intelligence into distinct stages:
 
 ```mermaid
 flowchart TD
     A["PDF Input"] --> B["1. Input Validation (%PDF- header, paths, overwrite guard)"]
-    B --> C["2. Page Inspection & Classification (documd-pdf / pdf-inspector)"]
+    B --> C["2. Page Inspection & Classification (docmd-pdf / pdf-inspector)"]
     C --> D{"Page Type & OCR Mode"}
     D -- "Text-based pages" --> E["Text & Layout Extraction (positioned spans + font metadata)"]
-    D -- "Scanned pages (--ocr auto/force)" --> F["Selective OCR (documd-ocr: pdftoppm -> tesseract)"]
+    D -- "Scanned pages (--ocr auto/force)" --> F["Selective OCR (docmd-ocr: pdftoppm -> tesseract)"]
     D -- "Scanned pages (--ocr off)" --> G["Preserve Page + Emit OCR Diagnostic"]
-    E --> H["3. Engine-Independent Document Model (documd-core)"]
+    E --> H["3. Engine-Independent Document Model (docmd-core)"]
     F --> H
     G --> H
-    H --> I["4. Structural Reconstruction (documd-markdown)"]
+    H --> I["4. Structural Reconstruction (docmd-markdown)"]
     I --> J["5. Profile Normalization & Markdown Rendering"]
-    J --> K["6. Atomic File Write / stdout (+ .documd/manifest.json in batch)"]
+    J --> K["6. Atomic File Write / stdout (+ .docmd/manifest.json in batch)"]
 ```
 
 1. **Input validation:** Verifies the file exists, is a regular file, starts with the `%PDF-` header, and respects the `--overwrite` guard before running extraction.
 2. **Inspection and classification:** Uses `pdf-inspector` (`ProcessMode::DetectOnly` with `ScanStrategy::Full`) to inspect every page and classify pages as `text-based`, `scanned`, or `empty`, flagging font-encoding issues when detected.
-3. **Hybrid extraction and selective OCR:** Extracts positioned text spans (`BoundingBox`, font size, bold/italic) into `documd-core` domain types. When `--ocr auto` is active (with `--features ocr`), only scanned pages are rasterized via `pdftoppm` and recognized via `tesseract`; `--ocr force` runs OCR on all pages.
-4. **Structural reconstruction (`documd-markdown`):** Runs multi-signal repeated header/footer filtering, XY-cut multi-column reading-order recovery, spatial grid table reconstruction, and typographic/pattern-based heading, paragraph, list, and legal-structure reconstruction.
-5. **Profile rendering and atomic output:** Applies `standard`, `ai-ready`, or `compact` profile rules, emits YAML frontmatter and `<!-- Page: N -->` provenance markers, and writes files atomically (sibling temporary file + `sync_all` + rename). In `batch` mode, updates `<output>/.documd/manifest.json` with SHA-256 input/output digests.
+3. **Hybrid extraction and selective OCR:** Extracts positioned text spans (`BoundingBox`, font size, bold/italic) into `docmd-core` domain types. When `--ocr auto` is active (with `--features ocr`), only scanned pages are rasterized via `pdftoppm` and recognized via `tesseract`; `--ocr force` runs OCR on all pages.
+4. **Structural reconstruction (`docmd-markdown`):** Runs multi-signal repeated header/footer filtering, XY-cut multi-column reading-order recovery, spatial grid table reconstruction, and typographic/pattern-based heading, paragraph, list, and legal-structure reconstruction.
+5. **Profile rendering and atomic output:** Applies `standard`, `ai-ready`, or `compact` profile rules, emits YAML frontmatter and `<!-- Page: N -->` provenance markers, and writes files atomically (sibling temporary file + `sync_all` + rename). In `batch` mode, updates `<output>/.docmd/manifest.json` with SHA-256 input/output digests.
 
 ## Project Architecture
 
-DocuMD is organized as a five-crate Cargo workspace with strict dependency boundaries:
+DocMD is organized as a five-crate Cargo workspace with strict dependency boundaries:
 
 ```text
-documd/
+docmd/
 ├── Cargo.toml                  # Workspace manifest, shared dependencies, strict lints, release profile
 ├── crates/
-│   ├── documd-core/            # Engine-independent domain model, config, pipeline, cache manifest, traits, errors
-│   ├── documd-pdf/             # PDF validation, document classification, replaceable pdf-inspector adapter
-│   ├── documd-markdown/        # Boilerplate detection, reading order, tables, reconstruction, profiles, renderer
-│   ├── documd-ocr/             # Optional feature-gated OCR backend (pdftoppm + tesseract subprocesses)
-│   └── documd-cli/             # `documd` CLI binary (clap), subcommands, atomic output, exit codes
+│   ├── docmd-core/            # Engine-independent domain model, config, pipeline, cache manifest, traits, errors
+│   ├── docmd-pdf/             # PDF validation, document classification, replaceable pdf-inspector adapter
+│   ├── docmd-markdown/        # Boilerplate detection, reading order, tables, reconstruction, profiles, renderer
+│   ├── docmd-ocr/             # Optional feature-gated OCR backend (pdftoppm + tesseract subprocesses)
+│   └── docmd-cli/             # `docmd` CLI binary (clap), subcommands, atomic output, exit codes
 ├── benches/
 │   ├── conversion_pipeline.rs  # Criterion micro- and end-to-end benchmarks
 │   └── quality_report.rs       # Speed, peak memory, text recall, reading order, and OCR routing report
@@ -426,9 +428,9 @@ documd/
 
 Key architectural choices:
 
-- **Decoupled core (`documd-core`):** Contains zero PDF engine, OCR runtime, or CLI dependencies. All downstream stages operate solely on `documd-core` types.
-- **Replaceable extraction adapter (`documd-pdf`):** External `pdf-inspector` types stay private inside `documd-pdf/src/adapter/`, allowing engines to be swapped or benchmarked without leaking types across crates.
-- **Feature-gated OCR (`documd-ocr`):** Isolated behind `--features ocr` and uses subprocess invocation (`pdftoppm` + `tesseract`) to stay free of `unsafe` FFI (`unsafe_code = "forbid"` workspace-wide).
+- **Decoupled core (`docmd-core`):** Contains zero PDF engine, OCR runtime, or CLI dependencies. All downstream stages operate solely on `docmd-core` types.
+- **Replaceable extraction adapter (`docmd-pdf`):** External `pdf-inspector` types stay private inside `docmd-pdf/src/adapter/`, allowing engines to be swapped or benchmarked without leaking types across crates.
+- **Feature-gated OCR (`docmd-ocr`):** Isolated behind `--features ocr` and uses subprocess invocation (`pdftoppm` + `tesseract`) to stay free of `unsafe` FFI (`unsafe_code = "forbid"` workspace-wide).
 - **Strict workspace lints:** `unsafe_code = "forbid"`, `clippy::unwrap_used = "deny"`, `clippy::redundant_clone = "deny"`, and `clippy::pedantic = "warn"`.
 
 ## Development
@@ -443,15 +445,15 @@ cd documd
 cargo build --workspace
 
 # Build CLI with optional OCR feature enabled
-cargo build -p documd-cli --features ocr
+cargo build -p docmd-cli --features ocr
 ```
 
 ### Run Locally
 
 ```bash
-cargo run -p documd-cli -- inspect tests/fixtures/simple-text.pdf
-cargo run -p documd-cli -- convert tests/fixtures/simple-text.pdf -o - --profile ai-ready
-cargo run -p documd-cli -- batch tests/fixtures -o ./tmp-out --dry-run
+cargo run -p docmd-cli -- inspect tests/fixtures/simple-text.pdf
+cargo run -p docmd-cli -- convert tests/fixtures/simple-text.pdf -o - --profile ai-ready
+cargo run -p docmd-cli -- batch tests/fixtures -o ./tmp-out --dry-run
 ```
 
 ### Verification Checks
@@ -462,15 +464,15 @@ All checks are run locally against the full workspace:
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
-cargo test --workspace --features documd-cli/ocr
+cargo test --workspace --features docmd-cli/ocr
 ```
 
 ### Benchmarks and Quality Reports
 
 ```bash
 # Reproducible throughput, peak memory, text recall, reading order, and OCR routing report
-cargo run --release -p documd-cli --example quality_report
-cargo run --release -p documd-cli --example quality_report -- --json
+cargo run --release -p docmd-cli --example quality_report
+cargo run --release -p docmd-cli --example quality_report -- --json
 
 # Criterion statistical benchmarks
 cargo bench --bench conversion_pipeline
@@ -494,7 +496,7 @@ Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before
 
 - **Bug reports & feature requests:** Open an issue with a clear description, your OS/Rust version, and minimal reproduction steps.
 - **Pull requests:**
-  - Preserve crate boundaries (`documd-core` stays engine/OCR/CLI-free; PDF engine types remain inside `documd-pdf/src/adapter/`).
+  - Preserve crate boundaries (`docmd-core` stays engine/OCR/CLI-free; PDF engine types remain inside `docmd-pdf/src/adapter/`).
   - Use `thiserror` in library crates and avoid `.unwrap()` / `.expect()` in production code.
   - Ensure `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and `cargo test --workspace` pass.
   - Never commit copyrighted PDFs; add synthetic or legally distributable fixtures to `tests/fixtures/`.
@@ -502,4 +504,4 @@ Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before
 
 ## License
 
-DocuMD is licensed under the **MIT License**. See [LICENSE](LICENSE) for details.
+DocMD is licensed under the **MIT License**. See [LICENSE](LICENSE) for details.

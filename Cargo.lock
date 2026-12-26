@@ -473,15 +473,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "documd-cli"
+name = "docmd-cli"
 version = "0.1.0"
 dependencies = [
  "clap",
  "criterion",
- "documd-core",
- "documd-markdown",
- "documd-ocr",
- "documd-pdf",
+ "docmd-core",
+ "docmd-markdown",
+ "docmd-ocr",
+ "docmd-pdf",
  "indicatif",
  "pdfmd",
  "rayon",
@@ -493,7 +493,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "documd-core"
+name = "docmd-core"
 version = "0.1.0"
 dependencies = [
  "serde",
@@ -504,28 +504,28 @@ dependencies = [
 ]
 
 [[package]]
-name = "documd-markdown"
+name = "docmd-markdown"
 version = "0.1.0"
 dependencies = [
- "documd-core",
+ "docmd-core",
  "thiserror",
  "tracing",
 ]
 
 [[package]]
-name = "documd-ocr"
+name = "docmd-ocr"
 version = "0.1.0"
 dependencies = [
- "documd-core",
+ "docmd-core",
  "thiserror",
  "tracing",
 ]
 
 [[package]]
-name = "documd-pdf"
+name = "docmd-pdf"
 version = "0.1.0"
 dependencies = [
- "documd-core",
+ "docmd-core",
  "pdf-inspector",
  "pdfmd",
  "thiserror",

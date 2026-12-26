@@ -5,11 +5,11 @@
 
 ## Context
 
-Batch conversion needs to skip unchanged PDFs safely, invalidating whenever the input document, DocuMD version, extractor version, output profile, or relevant conversion options change.
+Batch conversion needs to skip unchanged PDFs safely, invalidating whenever the input document, DocMD version, extractor version, output profile, or relevant conversion options change.
 
 ## Decision
 
-Store conversion cache metadata as a local JSON manifest (`.documd/manifest.json`) keyed by SHA-256 content hash and conversion parameters. Do not introduce an embedded or external database in the MVP.
+Store conversion cache metadata as a local JSON manifest (`.docmd/manifest.json`) keyed by SHA-256 content hash and conversion parameters. Do not introduce an embedded or external database in the MVP.
 
 ## Consequences
 

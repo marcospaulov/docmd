@@ -1,7 +1,7 @@
-# DocuMD Benchmarks & Performance Report (M5)
+# DocMD Benchmarks & Performance Report (M5)
 
 **Date:** 2026-12-26  
-**Version:** `documd v0.1.0`  
+**Version:** `docmd v0.1.0`  
 **Environment:** Windows `x86_64` (`stable-x86_64-pc-windows-msvc`, `rustc 1.100.1`)
 
 ## 1. Reproducible Commands
@@ -10,8 +10,8 @@ All benchmarks run locally on synthetic, legally distributable fixtures in `test
 
 ```bash
 # 1. Full speed, memory, recall, reading-order, token, and OCR-routing report
-cargo run --release -p documd-cli --example quality_report
-cargo run --release -p documd-cli --example quality_report -- --json
+cargo run --release -p docmd-cli --example quality_report
+cargo run --release -p docmd-cli --example quality_report -- --json
 
 # 2. Criterion micro- and end-to-end pipeline benchmarks
 cargo bench --bench conversion_pipeline
@@ -25,9 +25,9 @@ cargo bench --bench conversion_pipeline -- --baseline before
 
 | Crate | Optimization | Impact |
 | :--- | :--- | :--- |
-| `documd-pdf` | Switched adapter pre-analysis from `ProcessMode::Analyze` to `ProcessMode::DetectOnly` with `ScanStrategy::Full`, added direct `Vec`-indexed page grouping, fast-pathed pure-scanned `inspect()`, and moved font-encoding checks onto the single extracted `TextItem` pass. | Eliminates redundant PDF parsing, `FontCMaps`, `StructTree`, and layout analysis (**−40% to −68%** extraction/inspect latency). |
-| `documd-markdown` | Removed full-`Document` deep clone during header/footer filtering; pre-filtered non-margin spans in `boilerplate::detect_headers_footers`; replaced O(N² log N) column-band re-projection with incremental O(N) merging in `reading_order`; eliminated per-line heap allocations in `normalize_text` and prefix checks; pre-sized `MarkdownFormatter` output buffers. | **−21% to −31%** CPU time on 50-page mixed-layout Markdown reconstruction & rendering. |
-| `documd-core` | Replaced 64 KiB heap `Vec` with a 16 KiB stack buffer in `sha256_file` and replaced `core::fmt::write!` hex formatting with a lookup table. | **−22%** SHA-256 cache hashing latency (**189 MiB/s**). |
+| `docmd-pdf` | Switched adapter pre-analysis from `ProcessMode::Analyze` to `ProcessMode::DetectOnly` with `ScanStrategy::Full`, added direct `Vec`-indexed page grouping, fast-pathed pure-scanned `inspect()`, and moved font-encoding checks onto the single extracted `TextItem` pass. | Eliminates redundant PDF parsing, `FontCMaps`, `StructTree`, and layout analysis (**−40% to −68%** extraction/inspect latency). |
+| `docmd-markdown` | Removed full-`Document` deep clone during header/footer filtering; pre-filtered non-margin spans in `boilerplate::detect_headers_footers`; replaced O(N² log N) column-band re-projection with incremental O(N) merging in `reading_order`; eliminated per-line heap allocations in `normalize_text` and prefix checks; pre-sized `MarkdownFormatter` output buffers. | **−21% to −31%** CPU time on 50-page mixed-layout Markdown reconstruction & rendering. |
+| `docmd-core` | Replaced 64 KiB heap `Vec` with a 16 KiB stack buffer in `sha256_file` and replaced `core::fmt::write!` hex formatting with a lookup table. | **−22%** SHA-256 cache hashing latency (**189 MiB/s**). |
 
 ## 3. Before vs. After Optimization Results (Criterion)
 
@@ -74,5 +74,5 @@ Measured with `cargo bench --bench conversion_pipeline -- --warm-up-time 1 --mea
 ### Key Observations
 
 1. **Zero quality regression:** Every fixture achieves **100.0% text recall**, **100.0% reading order accuracy**, and **100.0% selective OCR routing accuracy** (0 false OCR triggers on text pages, exact isolation of scanned page 2 in `mixed-content.pdf`).
-2. **Engine trade-off vs. `pdfmd`:** `pdfmd` parses PDFs faster on tiny 1–4 page files (~0.21–0.40 ms) because it skips full-page OCR diagnostics and metadata/layout extraction, whereas DocuMD delivers full per-page classification (`TextBased`/`Scanned`/`Mixed`), YAML frontmatter, `<!-- Page: N -->` provenance markers, multi-signal header/footer stripping, and structured Markdown profiles at >2,200–3,500 pages/sec.
+2. **Engine trade-off vs. `pdfmd`:** `pdfmd` parses PDFs faster on tiny 1–4 page files (~0.21–0.40 ms) because it skips full-page OCR diagnostics and metadata/layout extraction, whereas DocMD delivers full per-page classification (`TextBased`/`Scanned`/`Mixed`), YAML frontmatter, `<!-- Page: N -->` provenance markers, multi-signal header/footer stripping, and structured Markdown profiles at >2,200–3,500 pages/sec.
 3. **Lightweight memory footprint:** Full benchmark execution across all fixtures plus the 40-page synthetic PDF stays under **10 MiB** peak working set.

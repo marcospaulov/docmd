@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-    Builds and packages a release archive for DocuMD on Windows.
+    Builds and packages a release archive for DocMD on Windows.
 
 .DESCRIPTION
-    Compiles `documd-cli` in release mode, runs a smoke check on the produced binary,
-    packages `documd.exe`, `README.md`, and `LICENSE` into a versioned `.zip` archive
+    Compiles `docmd-cli` in release mode, runs a smoke check on the produced binary,
+    packages `docmd.exe`, `README.md`, and `LICENSE` into a versioned `.zip` archive
     under `dist/`, and writes a `.sha256` checksum file.
 
 .EXAMPLE
@@ -32,20 +32,20 @@ try {
     }
     $Version = $Matches[1]
 
-    $BuildArgs = @("build", "--release", "-p", "documd-cli", "--target", $Target)
+    $BuildArgs = @("build", "--release", "-p", "docmd-cli", "--target", $Target)
     $FeatureSuffix = ""
     if ($WithOcr) {
         $BuildArgs += @("--features", "ocr")
         $FeatureSuffix = "-ocr"
     }
 
-    Write-Host "Building documd v$Version for $Target$FeatureSuffix..."
+    Write-Host "Building docmd v$Version for $Target$FeatureSuffix..."
     & cargo @BuildArgs
     if ($LASTEXITCODE -ne 0) {
         throw "cargo build failed with exit code $LASTEXITCODE"
     }
 
-    $BinaryPath = Join-Path $RepoRoot "target\$Target\release\documd.exe"
+    $BinaryPath = Join-Path $RepoRoot "target\$Target\release\docmd.exe"
     if (-not (Test-Path $BinaryPath)) {
         throw "Expected release binary not found at $BinaryPath"
     }
@@ -56,7 +56,7 @@ try {
     }
     Write-Host "Smoke check passed: $VersionOutput"
 
-    $PackageName = "documd-v$Version-$Target$FeatureSuffix"
+    $PackageName = "docmd-v$Version-$Target$FeatureSuffix"
     $DistPath = if ([System.IO.Path]::IsPathRooted($OutDir)) { $OutDir } else { Join-Path $RepoRoot $OutDir }
     $StageDir = Join-Path $DistPath $PackageName
     $ArchivePath = Join-Path $DistPath "$PackageName.zip"
@@ -66,7 +66,7 @@ try {
     if (Test-Path $ArchivePath) { Remove-Item -Force $ArchivePath }
 
     New-Item -ItemType Directory -Path $StageDir -Force | Out-Null
-    Copy-Item -Path $BinaryPath -Destination (Join-Path $StageDir "documd.exe")
+    Copy-Item -Path $BinaryPath -Destination (Join-Path $StageDir "docmd.exe")
     Copy-Item -Path (Join-Path $RepoRoot "README.md") -Destination (Join-Path $StageDir "README.md")
     Copy-Item -Path (Join-Path $RepoRoot "LICENSE") -Destination (Join-Path $StageDir "LICENSE")
 
