@@ -13,7 +13,7 @@ use docmd_core::{
     DocumentElement, ElementProvenance, OcrEngine, OcrError, Page, PageClassification, PageNumber,
     Paragraph,
 };
-use tracing::debug;
+use tracing::{debug, warn};
 
 const BACKEND_NAME: &str = "tesseract";
 const DEFAULT_TESSERACT_BIN: &str = "tesseract";
@@ -53,23 +53,37 @@ impl Default for TesseractConfig {
 
 impl TesseractConfig {
     /// Builds a [`TesseractConfig`] reading optional environment variable overrides:
-    /// - `DOCMD_TESSERACT_BIN`
-    /// - `DOCMD_PDFTOPPM_BIN`
-    /// - `DOCMD_OCR_LANG`
-    /// - `DOCMD_OCR_DPI` (clamped to `72..=600`)
+    /// - `DOCMD_TESSERACT_BIN` (deprecated fallback: `DOCUMD_TESSERACT_BIN`)
+    /// - `DOCMD_PDFTOPPM_BIN` (deprecated fallback: `DOCUMD_PDFTOPPM_BIN`)
+    /// - `DOCMD_OCR_LANG` (deprecated fallback: `DOCUMD_OCR_LANG`)
+    /// - `DOCMD_OCR_DPI` (clamped to `72..=600`; deprecated fallback: `DOCUMD_OCR_DPI`)
     pub fn from_env() -> Self {
+        Self::from_env_lookup(|name| std::env::var(name).ok())
+    }
+
+    fn from_env_lookup<F>(mut lookup: F) -> Self
+    where
+        F: FnMut(&str) -> Option<String>,
+    {
         let mut config = Self::default();
 
-        if let Some(bin) = non_empty_env("DOCMD_TESSERACT_BIN") {
+        if let Some(bin) =
+            non_empty_env_with_legacy(&mut lookup, "DOCMD_TESSERACT_BIN", "DOCUMD_TESSERACT_BIN")
+        {
             config.tesseract_bin = PathBuf::from(bin);
         }
-        if let Some(bin) = non_empty_env("DOCMD_PDFTOPPM_BIN") {
+        if let Some(bin) =
+            non_empty_env_with_legacy(&mut lookup, "DOCMD_PDFTOPPM_BIN", "DOCUMD_PDFTOPPM_BIN")
+        {
             config.pdftoppm_bin = PathBuf::from(bin);
         }
-        if let Some(lang) = non_empty_env("DOCMD_OCR_LANG") {
+        if let Some(lang) =
+            non_empty_env_with_legacy(&mut lookup, "DOCMD_OCR_LANG", "DOCUMD_OCR_LANG")
+        {
             config.default_lang = lang;
         }
-        if let Some(raw_dpi) = non_empty_env("DOCMD_OCR_DPI")
+        if let Some(raw_dpi) =
+            non_empty_env_with_legacy(&mut lookup, "DOCMD_OCR_DPI", "DOCUMD_OCR_DPI")
             && let Ok(parsed) = raw_dpi.parse::<u16>()
         {
             config.dpi = parsed.clamp(72, 600);
@@ -359,11 +373,25 @@ fn find_first_png(dir: &Path) -> Option<PathBuf> {
     None
 }
 
-fn non_empty_env(name: &str) -> Option<String> {
-    std::env::var(name)
-        .ok()
-        .map(|val| val.trim().to_owned())
-        .filter(|val| !val.is_empty())
+fn non_empty_env_with_legacy<F>(lookup: &mut F, primary: &str, legacy: &str) -> Option<String>
+where
+    F: FnMut(&str) -> Option<String>,
+{
+    if let Some(val) = lookup(primary)
+        .map(|v| v.trim().to_owned())
+        .filter(|v| !v.is_empty())
+    {
+        return Some(val);
+    }
+
+    let legacy_val = lookup(legacy)
+        .map(|v| v.trim().to_owned())
+        .filter(|v| !v.is_empty())?;
+    warn!(
+        legacy,
+        primary, "environment variable '{legacy}' is deprecated; use '{primary}' instead"
+    );
+    Some(legacy_val)
 }
 
 /// RAII temporary directory ensuring rasterized page images are always removed on drop.
@@ -564,5 +592,33 @@ mod tests {
         assert!(matches!(err, OcrError::RecognitionFailed { page: 1, .. }));
         assert!(err.to_string().contains("Error opening data file"));
         Ok(())
+    }
+
+    #[test]
+    fn env_config_prefers_docmd_vars_and_falls_back_to_legacy_documd_vars() {
+        let fallback = TesseractConfig::from_env_lookup(|name| match name {
+            "DOCUMD_TESSERACT_BIN" => Some("/legacy/tesseract".to_owned()),
+            "DOCUMD_PDFTOPPM_BIN" => Some("/legacy/pdftoppm".to_owned()),
+            "DOCUMD_OCR_LANG" => Some("por".to_owned()),
+            "DOCUMD_OCR_DPI" => Some("400".to_owned()),
+            _ => None,
+        });
+        assert_eq!(fallback.tesseract_bin, PathBuf::from("/legacy/tesseract"));
+        assert_eq!(fallback.pdftoppm_bin, PathBuf::from("/legacy/pdftoppm"));
+        assert_eq!(fallback.default_lang, "por");
+        assert_eq!(fallback.dpi, 400);
+
+        let precedence = TesseractConfig::from_env_lookup(|name| match name {
+            "DOCMD_TESSERACT_BIN" => Some("/new/tesseract".to_owned()),
+            "DOCUMD_TESSERACT_BIN" => Some("/legacy/tesseract".to_owned()),
+            "DOCMD_OCR_LANG" => Some("por+eng".to_owned()),
+            "DOCUMD_OCR_LANG" => Some("eng".to_owned()),
+            "DOCMD_OCR_DPI" => Some("999".to_owned()),
+            "DOCUMD_OCR_DPI" => Some("150".to_owned()),
+            _ => None,
+        });
+        assert_eq!(precedence.tesseract_bin, PathBuf::from("/new/tesseract"));
+        assert_eq!(precedence.default_lang, "por+eng");
+        assert_eq!(precedence.dpi, 600);
     }
 }

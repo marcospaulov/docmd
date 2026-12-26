@@ -22,6 +22,9 @@ pub const MANIFEST_SCHEMA_VERSION: u32 = 1;
 /// Directory name created inside an output root to hold the cache manifest.
 pub const MANIFEST_DIR_NAME: &str = ".docmd";
 
+/// Legacy directory name used by `DocuMD` prior to the rename to `DocMD`.
+pub const LEGACY_MANIFEST_DIR_NAME: &str = ".documd";
+
 /// Manifest filename inside [`MANIFEST_DIR_NAME`].
 pub const MANIFEST_FILE_NAME: &str = "manifest.json";
 
@@ -468,5 +471,28 @@ mod tests {
             normalize_relative_path(&nested),
             "direito/constitucional/aula 01.pdf"
         );
+    }
+
+    #[test]
+    fn cache_fingerprint_deserializes_legacy_documd_version_alias()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let legacy_json = r#"{
+            "source_sha256": "abc123",
+            "documd_version": "0.1.0",
+            "engine": "pdf-inspector",
+            "engine_version": "1.27",
+            "profile": "standard",
+            "ocr": "off",
+            "include_frontmatter": true,
+            "include_page_markers": true
+        }"#;
+
+        let parsed: CacheFingerprint = serde_json::from_str(legacy_json)?;
+        assert_eq!(parsed.docmd_version, "0.1.0");
+
+        let serialized = serde_json::to_string(&parsed)?;
+        assert!(serialized.contains("\"docmd_version\":\"0.1.0\""));
+        assert!(!serialized.contains("documd_version"));
+        Ok(())
     }
 }

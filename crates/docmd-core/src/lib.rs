@@ -11,8 +11,9 @@ pub mod extractor;
 pub mod pipeline;
 
 pub use cache::{
-    CacheFingerprint, CacheManifest, MANIFEST_DIR_NAME, MANIFEST_FILE_NAME,
-    MANIFEST_SCHEMA_VERSION, ManifestEntry, normalize_relative_path, sha256_bytes, sha256_file,
+    CacheFingerprint, CacheManifest, LEGACY_MANIFEST_DIR_NAME, MANIFEST_DIR_NAME,
+    MANIFEST_FILE_NAME, MANIFEST_SCHEMA_VERSION, ManifestEntry, normalize_relative_path,
+    sha256_bytes, sha256_file,
 };
 pub use config::{ConversionConfig, OcrMode, OutputProfile};
 pub use document::{

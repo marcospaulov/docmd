@@ -10,7 +10,7 @@ use docmd_core::{
 use docmd_pdf::validate_pdf_input;
 use serde::{Deserialize, Serialize};
 
-use crate::args::ConvertArgs;
+use crate::args::{ConvertArgs, resolve_ocr_lang};
 use crate::output::{OutputDestination, resolve_output_destination, write_file_atomically};
 use crate::pipeline::build_pipeline;
 
@@ -59,7 +59,7 @@ pub fn run(args: &ConvertArgs) -> Result<(), DocMdError> {
     let config = ConversionConfig {
         profile: args.profile.into(),
         ocr: args.ocr.into(),
-        ocr_lang: args.ocr_lang.clone(),
+        ocr_lang: resolve_ocr_lang(args.ocr_lang.as_deref()),
         include_frontmatter: !args.markdown.no_frontmatter,
         include_page_markers: !args.markdown.no_page_markers,
         overwrite: args.overwrite,

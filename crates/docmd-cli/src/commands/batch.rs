@@ -7,8 +7,9 @@ use std::path::{Path, PathBuf};
 
 use docmd_core::{
     CacheFingerprint, CacheManifest, ConversionConfig, DocMdError, DocumentClassification,
-    MANIFEST_DIR_NAME, ManifestEntry, OcrEngine, OcrMode, OutputProfile, PageDiagnostic,
-    PdfExtractor, RenderError, ValidationError, normalize_relative_path, sha256_bytes, sha256_file,
+    LEGACY_MANIFEST_DIR_NAME, MANIFEST_DIR_NAME, ManifestEntry, OcrEngine, OcrMode, OutputProfile,
+    PageDiagnostic, PdfExtractor, RenderError, ValidationError, normalize_relative_path,
+    sha256_bytes, sha256_file,
 };
 use docmd_pdf::validate_pdf_input;
 use indicatif::{ProgressBar, ProgressDrawTarget, ProgressStyle};
@@ -17,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use tracing::{info, warn};
 use walkdir::{DirEntry, WalkDir};
 
-use crate::args::BatchArgs;
+use crate::args::{BatchArgs, resolve_ocr_lang};
 use crate::output::write_file_atomically;
 use crate::pipeline::{ActivePipeline, build_pipeline};
 
@@ -130,7 +131,7 @@ pub fn run(args: &BatchArgs, quiet: bool) -> Result<(), DocMdError> {
     let config = ConversionConfig {
         profile: args.profile.into(),
         ocr: args.ocr.into(),
-        ocr_lang: args.ocr_lang.clone(),
+        ocr_lang: resolve_ocr_lang(args.ocr_lang.as_deref()),
         include_frontmatter: !args.markdown.no_frontmatter,
         include_page_markers: !args.markdown.no_page_markers,
         overwrite: args.overwrite,
@@ -399,7 +400,8 @@ fn discover_pdf_files(
 }
 
 fn is_manifest_dir(entry: &DirEntry) -> bool {
-    entry.file_type().is_dir() && entry.file_name() == MANIFEST_DIR_NAME
+    entry.file_type().is_dir()
+        && (entry.file_name() == MANIFEST_DIR_NAME || entry.file_name() == LEGACY_MANIFEST_DIR_NAME)
 }
 
 fn build_progress_bar(total: usize, hide: bool) -> ProgressBar {
@@ -662,13 +664,16 @@ mod tests {
         let root = temp_dir("discover")?;
         let nested = root.join("direito");
         let manifest_dir = root.join(MANIFEST_DIR_NAME);
+        let legacy_manifest_dir = root.join(LEGACY_MANIFEST_DIR_NAME);
         fs::create_dir_all(&nested)?;
         fs::create_dir_all(&manifest_dir)?;
+        fs::create_dir_all(&legacy_manifest_dir)?;
 
         fs::write(root.join("b.pdf"), b"%PDF-1.4")?;
         fs::write(root.join("notes.txt"), b"ignore")?;
         fs::write(nested.join("a.PDF"), b"%PDF-1.4")?;
         fs::write(manifest_dir.join("ignored.pdf"), b"%PDF-1.4")?;
+        fs::write(legacy_manifest_dir.join("legacy-ignored.pdf"), b"%PDF-1.4")?;
 
         let out_dir = root.join("out");
         let recursive = discover_pdf_files(&root, &out_dir, true)?;

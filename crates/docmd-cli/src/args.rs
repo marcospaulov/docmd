@@ -4,6 +4,7 @@ use std::path::PathBuf;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use docmd_core::{OcrMode, OutputProfile};
+use tracing::warn;
 
 /// Local-first PDF to structured, AI-ready Markdown converter.
 #[derive(Debug, Parser)]
@@ -210,6 +211,30 @@ pub struct BatchArgs {
     pub json: bool,
 }
 
+/// Resolves `--ocr-lang` / `DOCMD_OCR_LANG` with a deprecated fallback to `DOCUMD_OCR_LANG`.
+pub fn resolve_ocr_lang(explicit: Option<&str>) -> Option<String> {
+    resolve_ocr_lang_with(explicit, |name| std::env::var(name).ok())
+}
+
+fn resolve_ocr_lang_with<F>(explicit: Option<&str>, mut lookup: F) -> Option<String>
+where
+    F: FnMut(&str) -> Option<String>,
+{
+    if let Some(value) = explicit.map(str::trim).filter(|v| !v.is_empty()) {
+        return Some(value.to_owned());
+    }
+
+    let legacy = lookup("DOCUMD_OCR_LANG")
+        .map(|v| v.trim().to_owned())
+        .filter(|v| !v.is_empty())?;
+    warn!(
+        legacy = "DOCUMD_OCR_LANG",
+        primary = "DOCMD_OCR_LANG",
+        "environment variable 'DOCUMD_OCR_LANG' is deprecated; use 'DOCMD_OCR_LANG' instead"
+    );
+    Some(legacy)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -289,5 +314,19 @@ mod tests {
             _ => panic!("expected batch command"),
         }
         Ok(())
+    }
+
+    #[test]
+    fn resolve_ocr_lang_prefers_explicit_and_falls_back_to_legacy_env() {
+        let explicit = resolve_ocr_lang_with(Some("por+eng"), |_| Some("eng".to_owned()));
+        assert_eq!(explicit.as_deref(), Some("por+eng"));
+
+        let fallback = resolve_ocr_lang_with(None, |name| {
+            (name == "DOCUMD_OCR_LANG").then(|| "por".to_owned())
+        });
+        assert_eq!(fallback.as_deref(), Some("por"));
+
+        let empty = resolve_ocr_lang_with(None, |_| Some("   ".to_owned()));
+        assert_eq!(empty, None);
     }
 }
