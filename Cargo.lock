@@ -338,8 +338,10 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "documd-core",
+ "documd-markdown",
  "documd-ocr",
  "documd-pdf",
+ "serde",
  "serde_json",
  "tracing-subscriber",
 ]
