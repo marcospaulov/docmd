@@ -21,6 +21,7 @@ documd-pdf = { path = "crates/documd-pdf" }
 documd-ocr = { path = "crates/documd-ocr" }
 
 clap = { version = "4", features = ["derive", "env"] }
+criterion = "0.8"
 indicatif = "0.17"
 pdf-inspector = "1.27"
 pdfmd = "0.5"
