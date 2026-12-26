@@ -5,7 +5,6 @@
 //! documents without introducing a database dependency.
 
 use std::collections::BTreeMap;
-use std::fmt::Write as _;
 use std::fs::File;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -26,7 +25,8 @@ pub const MANIFEST_DIR_NAME: &str = ".documd";
 /// Manifest filename inside [`MANIFEST_DIR_NAME`].
 pub const MANIFEST_FILE_NAME: &str = "manifest.json";
 
-const HASH_BUFFER_SIZE: usize = 64 * 1024;
+const HASH_BUFFER_SIZE: usize = 16 * 1024;
+const HEX_LOWER: &[u8; 16] = b"0123456789abcdef";
 
 /// Conversion parameters that invalidate a cached entry whenever any field changes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -218,7 +218,7 @@ pub fn sha256_bytes(bytes: &[u8]) -> String {
     encode_hex_lower(&hasher.finalize())
 }
 
-/// Computes the lowercase hexadecimal SHA-256 digest of a file using streaming 64 KiB reads.
+/// Computes the lowercase hexadecimal SHA-256 digest of a file using streaming 16 KiB reads.
 ///
 /// # Errors
 ///
@@ -229,7 +229,7 @@ pub fn sha256_file(path: &Path) -> Result<String, DocuMdError> {
         source,
     })?;
     let mut hasher = Sha256::new();
-    let mut buffer = vec![0_u8; HASH_BUFFER_SIZE];
+    let mut buffer = [0_u8; HASH_BUFFER_SIZE];
 
     loop {
         let read = file.read(&mut buffer).map_err(|source| DocuMdError::Io {
@@ -258,8 +258,9 @@ pub fn normalize_relative_path(path: &Path) -> String {
 
 fn encode_hex_lower(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(bytes.len() * 2);
-    for byte in bytes {
-        let _ = write!(out, "{byte:02x}");
+    for &byte in bytes {
+        out.push(char::from(HEX_LOWER[usize::from(byte >> 4)]));
+        out.push(char::from(HEX_LOWER[usize::from(byte & 0x0F)]));
     }
     out
 }
