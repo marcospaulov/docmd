@@ -9,7 +9,7 @@ Most digital study materials (editais, apostilas, legislation) contain native ex
 
 ## Decision
 
-Keep OCR optional, disabled by default (`--ocr off`), and isolated inside `documd-ocr` behind Cargo feature flags and an internal trait abstraction. When enabled in `--ocr auto` mode, classify pages first and send only scanned/image-only pages to the OCR backend.
+Keep OCR optional, disabled by default (`--ocr off`), and isolated inside `docmd-ocr` behind Cargo feature flags and an internal trait abstraction. When enabled in `--ocr auto` mode, classify pages first and send only scanned/image-only pages to the OCR backend.
 
 ## Consequences
 

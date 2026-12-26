@@ -5,7 +5,7 @@
 
 ## Context
 
-Target users run DocuMD on both Windows (especially students on personal laptops) and Linux (developers and servers). Paths frequently contain spaces and Portuguese/non-ASCII characters.
+Target users run DocMD on both Windows (especially students on personal laptops) and Linux (developers and servers). Paths frequently contain spaces and Portuguese/non-ASCII characters.
 
 ## Decision
 

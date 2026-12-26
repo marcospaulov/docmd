@@ -1,6 +1,6 @@
-# DocuMD — Agent & Engineering Guide
+# DocMD — Agent & Engineering Guide
 
-DocuMD is a local-first Rust CLI that converts PDF study materials into structured, traceable, AI-ready Markdown.
+DocMD is a local-first Rust CLI that converts PDF study materials into structured, traceable, AI-ready Markdown.
 
 ## Source of Truth
 
@@ -13,25 +13,25 @@ DocuMD is a local-first Rust CLI that converts PDF study materials into structur
 Cargo workspace with 5 crates under `crates/`:
 
 ```text
-documd-cli       --> documd-core, documd-pdf, documd-markdown, (optional) documd-ocr
-documd-pdf       --> documd-core
-documd-markdown  --> documd-core
-documd-ocr       --> documd-core
-documd-core      --> (zero PDF engine, OCR runtime, or CLI dependencies)
+docmd-cli       --> docmd-core, docmd-pdf, docmd-markdown, (optional) docmd-ocr
+docmd-pdf       --> docmd-core
+docmd-markdown  --> docmd-core
+docmd-ocr       --> docmd-core
+docmd-core      --> (zero PDF engine, OCR runtime, or CLI dependencies)
 ```
 
 Strict crate boundaries:
-1. `documd-core` MUST NEVER depend on a specific PDF library, OCR runtime, or `clap`.
-2. `documd-markdown` MUST NEVER import PDF-engine-specific types; it operates exclusively on `documd-core` domain types.
-3. `documd-ocr` MUST remain optional and behind a feature boundary so standard text-PDF conversion never pulls heavy runtimes.
-4. `documd-cli` owns argument parsing, exit codes, `stdout`/`stderr` separation, and presentation — business logic belongs in library crates.
+1. `docmd-core` MUST NEVER depend on a specific PDF library, OCR runtime, or `clap`.
+2. `docmd-markdown` MUST NEVER import PDF-engine-specific types; it operates exclusively on `docmd-core` domain types.
+3. `docmd-ocr` MUST remain optional and behind a feature boundary so standard text-PDF conversion never pulls heavy runtimes.
+4. `docmd-cli` owns argument parsing, exit codes, `stdout`/`stderr` separation, and presentation — business logic belongs in library crates.
 
 ## Coding Standards (Rust)
 
 Follow the workspace skills in `.agents/skills/` (`rust-best-practices`, `rust-skills`, `rust-patterns`, `rust-testing`, `m15-anti-pattern`, `domain-cli`, `cli-for-agents`):
 
 - **Rust Edition:** 2024 (`rustc 1.88+`).
-- **Errors:** Use `thiserror` for typed errors in library crates (`documd-core`, `documd-pdf`, `documd-markdown`, `documd-ocr`). Never use `.unwrap()` or `.expect()` in production code (tests only).
+- **Errors:** Use `thiserror` for typed errors in library crates (`docmd-core`, `docmd-pdf`, `docmd-markdown`, `docmd-ocr`). Never use `.unwrap()` or `.expect()` in production code (tests only).
 - **Ownership:** Prefer borrowing (`&str`, `&[T]`, `&Path`) over `.clone()`. Avoid cloning inside loops.
 - **Lints:** Fix Clippy warnings instead of silencing them. If an override is truly necessary, use `#[expect(clippy::..., reason = "...")]`.
 - **Docs:** Document all public items (`///`). Comments (`//`) explain *why*, not *what*.

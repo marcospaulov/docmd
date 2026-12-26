@@ -9,14 +9,14 @@ Combining PDF parsing, Markdown heuristics, optional OCR, and CLI parsing into a
 
 ## Decision
 
-Organize DocuMD as a Cargo workspace with five focused crates:
-- `documd-core`
-- `documd-pdf`
-- `documd-markdown`
-- `documd-ocr`
-- `documd-cli`
+Organize DocMD as a Cargo workspace with five focused crates:
+- `docmd-core`
+- `docmd-pdf`
+- `docmd-markdown`
+- `docmd-ocr`
+- `docmd-cli`
 
 ## Consequences
 
-- Clean unidirectional dependency graph where `documd-core` stays free of PDF/OCR/CLI dependencies.
+- Clean unidirectional dependency graph where `docmd-core` stays free of PDF/OCR/CLI dependencies.
 - Easier unit testing, incremental compilation, and independent feature gating for OCR.

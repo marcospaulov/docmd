@@ -5,11 +5,11 @@
 
 ## Context
 
-DocuMD targets students and developers who need fast, repeatable local conversion of PDF study materials—both interactively and in scripted or AI-assisted workflows.
+DocMD targets students and developers who need fast, repeatable local conversion of PDF study materials—both interactively and in scripted or AI-assisted workflows.
 
 ## Decision
 
-Provide a command-line interface (`documd`) as the primary user interface while keeping all conversion, extraction, and formatting logic inside reusable library crates (`documd-core`, `documd-pdf`, `documd-markdown`, `documd-ocr`).
+Provide a command-line interface (`docmd`) as the primary user interface while keeping all conversion, extraction, and formatting logic inside reusable library crates (`docmd-core`, `docmd-pdf`, `docmd-markdown`, `docmd-ocr`).
 
 ## Consequences
 

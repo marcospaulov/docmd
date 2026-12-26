@@ -1,8 +1,18 @@
 # Changelog
 
-All notable changes to `DocuMD` are documented in this file.
+All notable changes to `DocMD` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Changed
+
+- **Project Rename (`DocuMD` → `DocMD`):** Renamed the project, workspace crates (`docmd-core`, `docmd-pdf`, `docmd-markdown`, `docmd-ocr`, `docmd-cli`), CLI binary (`docmd`), top-level error type (`DocMdError`), cache manifest directory (`.docmd/manifest.json`, with `docmd_version` fingerprint field and serde alias for `documd_version`), frontmatter converter identifier (`converter: "docmd"`), OCR environment variables (`DOCMD_*`), temporary file prefixes, release packaging scripts, and synthetic test fixtures.
+
+### Deprecated
+
+- Legacy `DOCUMD_OCR_LANG`, `DOCUMD_TESSERACT_BIN`, `DOCUMD_PDFTOPPM_BIN`, and `DOCUMD_OCR_DPI` environment variables remain accepted as deprecated fallbacks (with a warning) when their `DOCMD_*` equivalents are unset.
 
 ## [0.1.0] - 2026-12-26
 
