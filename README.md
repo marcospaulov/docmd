@@ -50,8 +50,8 @@ DocMD is currently distributed as source code (no crates.io package or published
 ### Install from Source (Cargo)
 
 ```bash
-git clone https://github.com/marcospaulov/documd.git
-cd documd
+git clone https://github.com/marcospaulov/docmd.git
+cd docmd
 
 # Standard build (pure Rust, no OCR runtime required)
 cargo install --path crates/docmd-cli
@@ -438,8 +438,8 @@ Key architectural choices:
 ### Clone and Build
 
 ```bash
-git clone https://github.com/marcospaulov/documd.git
-cd documd
+git clone https://github.com/marcospaulov/docmd.git
+cd docmd
 
 # Build all workspace crates
 cargo build --workspace
