@@ -13,8 +13,8 @@ use documd_core::{
 };
 use pdf_inspector::types::{ItemType, TextItem};
 use pdf_inspector::{
-    DetectionConfig, OCR_REASON_NO_TEXT, PdfError, PdfOptions, PdfProcessResult, ProcessMode,
-    ScanStrategy,
+    DetectionConfig, OCR_REASON_NO_TEXT, OCR_REASON_SCANNED, PdfError, PdfOptions,
+    PdfProcessResult, PdfType, ProcessMode, ScanStrategy,
 };
 use tracing::debug;
 
@@ -52,14 +52,31 @@ impl PdfExtractor for PdfInspectorExtractor {
     fn inspect(&self, input: &Path) -> Result<InspectionReport, ExtractionError> {
         let bytes = read_pdf_bytes(input)?;
         let analysis = analyze_pdf(input, &bytes)?;
-        let items = extract_positioned_items(input, &bytes)?;
 
         let metadata = build_metadata(input, &analysis);
         let ocr_pages: HashSet<u32> = analysis.pages_needing_ocr.iter().copied().collect();
         let mut ocr_reasons = build_ocr_reasons_map(analysis.ocr_reasons_by_page);
-        let stats_by_page = collect_page_stats(&items);
 
         let page_count_usize = usize::try_from(analysis.page_count).unwrap_or(0);
+        let all_pages_scanned = is_fully_scanned(
+            analysis.pdf_type,
+            analysis.page_count,
+            &ocr_pages,
+            &ocr_reasons,
+        );
+        let stats_by_page = if all_pages_scanned {
+            vec![
+                PageStats {
+                    char_count: 0,
+                    has_image: true,
+                };
+                page_count_usize
+            ]
+        } else {
+            let items = extract_positioned_items(input, &bytes)?;
+            collect_page_stats(&items, page_count_usize)
+        };
+
         let mut pages = Vec::with_capacity(page_count_usize);
         let mut page_classifications = Vec::with_capacity(page_count_usize);
         let mut text_pages = 0_usize;
@@ -68,7 +85,8 @@ impl PdfExtractor for PdfInspectorExtractor {
 
         for raw_page in 1..=analysis.page_count {
             let number = page_number_from_u32(raw_page)?;
-            let stats = stats_by_page.get(&raw_page).copied().unwrap_or_default();
+            let page_idx = usize::try_from(raw_page - 1).unwrap_or(usize::MAX);
+            let stats = stats_by_page.get(page_idx).copied().unwrap_or_default();
             let flagged_for_ocr = ocr_pages.contains(&raw_page);
             let mut reasons = ocr_reasons.remove(&raw_page).unwrap_or_default();
 
@@ -125,16 +143,23 @@ impl PdfExtractor for PdfInspectorExtractor {
         let metadata = build_metadata(input, &analysis);
         let ocr_pages: HashSet<u32> = analysis.pages_needing_ocr.iter().copied().collect();
         let mut ocr_reasons = build_ocr_reasons_map(analysis.ocr_reasons_by_page);
-        let mut items_by_page = group_items_by_page(items);
+        let has_encoding_issues =
+            analysis.has_encoding_issues || detect_item_encoding_issues(&items);
 
         let page_count_usize = usize::try_from(analysis.page_count).unwrap_or(0);
+        let mut items_by_page = group_items_by_page(items, page_count_usize);
+
         let mut pages = Vec::with_capacity(page_count_usize);
         let mut page_classifications = Vec::with_capacity(page_count_usize);
         let mut diagnostics = Vec::new();
 
         for raw_page in 1..=analysis.page_count {
             let number = page_number_from_u32(raw_page)?;
-            let page_items = items_by_page.remove(&raw_page).unwrap_or_default();
+            let page_idx = usize::try_from(raw_page - 1).unwrap_or(usize::MAX);
+            let page_items = items_by_page
+                .get_mut(page_idx)
+                .map(std::mem::take)
+                .unwrap_or_default();
             let stats = compute_stats(&page_items);
             let (width, height) = estimate_page_bounds(&page_items);
             let flagged_for_ocr = ocr_pages.contains(&raw_page);
@@ -165,7 +190,7 @@ impl PdfExtractor for PdfInspectorExtractor {
             });
         }
 
-        if analysis.has_encoding_issues
+        if has_encoding_issues
             && analysis.page_count > 0
             && let Ok(first_page) = PageNumber::new(1)
         {
@@ -201,17 +226,67 @@ fn read_pdf_bytes(input: &Path) -> Result<Vec<u8>, ExtractionError> {
 }
 
 fn analyze_pdf(input: &Path, bytes: &[u8]) -> Result<PdfProcessResult, ExtractionError> {
-    // Scan every page so long mixed documents never miss scanned pages beyond the default sample.
+    // Use `DetectOnly` with full-document scanning so we obtain metadata and per-page OCR
+    // diagnostics cheaply without paying for pdf-inspector's redundant text/layout pass before
+    // `extract_text_with_positions_mem`.
     let detection = DetectionConfig {
         strategy: ScanStrategy::Full,
         ..DetectionConfig::default()
     };
     let options = PdfOptions::new()
-        .mode(ProcessMode::Analyze)
+        .mode(ProcessMode::DetectOnly)
         .detection(detection);
 
     pdf_inspector::process_pdf_mem_with_options(bytes, options)
         .map_err(|err| map_pdf_error(input, err))
+}
+
+fn is_fully_scanned(
+    pdf_type: PdfType,
+    page_count: u32,
+    ocr_pages: &HashSet<u32>,
+    ocr_reasons: &HashMap<u32, Vec<String>>,
+) -> bool {
+    if !matches!(pdf_type, PdfType::Scanned | PdfType::ImageBased) || page_count == 0 {
+        return false;
+    }
+
+    (1..=page_count).all(|page| {
+        ocr_pages.contains(&page)
+            && ocr_reasons
+                .get(&page)
+                .is_some_and(|reasons| reasons.iter().any(|r| r == OCR_REASON_SCANNED))
+    })
+}
+
+fn detect_item_encoding_issues(items: &[TextItem]) -> bool {
+    has_encoding_issues_in_text(
+        items
+            .iter()
+            .filter(|item| !matches!(item.item_type, ItemType::Image))
+            .map(|item| item.text.as_str()),
+    )
+}
+
+fn has_encoding_issues_in_text<'a>(texts: impl Iterator<Item = &'a str>) -> bool {
+    let mut total_chars = 0_usize;
+    let mut suspect_chars = 0_usize;
+
+    for text in texts {
+        for ch in text.chars() {
+            if ch == '\u{FFFD}' {
+                return true;
+            }
+            if !ch.is_whitespace() {
+                total_chars += 1;
+                if ch.is_control() {
+                    suspect_chars += 1;
+                }
+            }
+        }
+    }
+
+    total_chars >= 20 && suspect_chars * 20 >= total_chars
 }
 
 fn extract_positioned_items(input: &Path, bytes: &[u8]) -> Result<Vec<TextItem>, ExtractionError> {
@@ -260,11 +335,17 @@ fn build_ocr_reasons_map(entries: Vec<pdf_inspector::PageOcrReasons>) -> HashMap
         .collect()
 }
 
-fn collect_page_stats(items: &[TextItem]) -> HashMap<u32, PageStats> {
-    let mut stats_by_page: HashMap<u32, PageStats> = HashMap::new();
+fn collect_page_stats(items: &[TextItem], page_count: usize) -> Vec<PageStats> {
+    let mut stats_by_page = vec![PageStats::default(); page_count];
     for item in items {
-        let entry = stats_by_page.entry(item.page).or_default();
-        accumulate_item_stats(entry, item);
+        if let Some(page_idx) = item
+            .page
+            .checked_sub(1)
+            .and_then(|p| usize::try_from(p).ok())
+            && let Some(entry) = stats_by_page.get_mut(page_idx)
+        {
+            accumulate_item_stats(entry, item);
+        }
     }
     stats_by_page
 }
@@ -286,10 +367,17 @@ fn accumulate_item_stats(stats: &mut PageStats, item: &TextItem) {
     }
 }
 
-fn group_items_by_page(items: Vec<TextItem>) -> HashMap<u32, Vec<TextItem>> {
-    let mut grouped: HashMap<u32, Vec<TextItem>> = HashMap::new();
+fn group_items_by_page(items: Vec<TextItem>, page_count: usize) -> Vec<Vec<TextItem>> {
+    let mut grouped: Vec<Vec<TextItem>> = (0..page_count).map(|_| Vec::new()).collect();
     for item in items {
-        grouped.entry(item.page).or_default().push(item);
+        if let Some(page_idx) = item
+            .page
+            .checked_sub(1)
+            .and_then(|p| usize::try_from(p).ok())
+            && let Some(bucket) = grouped.get_mut(page_idx)
+        {
+            bucket.push(item);
+        }
     }
     grouped
 }
@@ -593,5 +681,18 @@ mod tests {
             assert_eq!(report.scanned_pages, 0);
         }
         Ok(())
+    }
+
+    #[test]
+    fn has_encoding_issues_flags_replacement_and_control_chars() {
+        assert!(!has_encoding_issues_in_text(
+            ["Direito Constitucional", "Administrativo"].into_iter()
+        ));
+        assert!(has_encoding_issues_in_text(
+            ["Texto corrompido \u{FFFD}"].into_iter()
+        ));
+        assert!(has_encoding_issues_in_text(
+            ["\u{0001}\u{0002}abcdefghijklmnopqrst"].into_iter()
+        ));
     }
 }
