@@ -4,16 +4,15 @@ use std::fmt::Write;
 use std::path::Path;
 
 use documd_core::{
-    ConversionConfig, ConversionOutput, ConversionPipeline, DocuMdError, DocumentClassification,
-    OcrError, OcrMode, OutputProfile, PageClassification, PageDiagnostic, RenderError,
-    ValidationError,
+    ConversionConfig, ConversionOutput, DocuMdError, DocumentClassification, OutputProfile,
+    PageDiagnostic, RenderError, ValidationError,
 };
-use documd_markdown::MarkdownFormatter;
-use documd_pdf::{PdfInspectorExtractor, validate_pdf_input};
+use documd_pdf::validate_pdf_input;
 use serde::{Deserialize, Serialize};
 
 use crate::args::ConvertArgs;
 use crate::output::{OutputDestination, resolve_output_destination, write_file_atomically};
+use crate::pipeline::build_pipeline;
 
 /// Machine-readable conversion summary emitted by `documd convert --json`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -30,6 +29,11 @@ pub struct ConversionSummary {
     pub classification: DocumentClassification,
     /// Total pages processed.
     pub pages: usize,
+    /// OCR backend identifier when selective or forced OCR ran.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ocr_backend: Option<String>,
+    /// Number of pages processed via OCR.
+    pub ocr_pages: usize,
     /// Rendered Markdown byte length.
     pub bytes_written: usize,
     /// Non-fatal per-page diagnostics (e.g. scanned pages requiring OCR).
@@ -55,27 +59,14 @@ pub fn run(args: &ConvertArgs) -> Result<(), DocuMdError> {
     let config = ConversionConfig {
         profile: args.profile.into(),
         ocr: args.ocr.into(),
+        ocr_lang: args.ocr_lang.clone(),
         include_frontmatter: !args.markdown.no_frontmatter,
         include_page_markers: !args.markdown.no_page_markers,
         overwrite: args.overwrite,
     };
 
-    if config.ocr == OcrMode::Force {
-        return Err(OcrError::NotEnabled.into());
-    }
-
-    let pipeline = ConversionPipeline::new(PdfInspectorExtractor::new(), MarkdownFormatter::new());
+    let pipeline = build_pipeline();
     let output = pipeline.convert(&args.input, &config)?;
-
-    if config.ocr == OcrMode::Auto
-        && output
-            .document
-            .pages
-            .iter()
-            .any(|page| page.classification == PageClassification::Scanned)
-    {
-        return Err(OcrError::NotEnabled.into());
-    }
 
     emit_diagnostics_to_stderr(&output.document.diagnostics, args.json);
     deliver_output(&args.input, &destination, &output, &config, args.json)
@@ -149,6 +140,8 @@ fn build_summary(
         profile,
         classification: output.document.classification,
         pages: output.document.page_count(),
+        ocr_backend: output.ocr_backend.clone(),
+        ocr_pages: output.ocr_pages.len(),
         bytes_written: output.markdown.len(),
         diagnostics: output.document.diagnostics.clone(),
         markdown,
@@ -181,6 +174,9 @@ fn format_human_summary(
     let _ = writeln!(out, "Profile: {profile}");
     let _ = writeln!(out, "Classification: {}", output.document.classification);
     let _ = writeln!(out, "Pages: {}", output.document.page_count());
+    if let Some(ref backend) = output.ocr_backend {
+        let _ = writeln!(out, "OCR: {backend} ({} page(s))", output.ocr_pages.len());
+    }
     let _ = writeln!(out, "Diagnostics: {}", output.document.diagnostics.len());
     out
 }

@@ -26,7 +26,8 @@ pub fn exit_code_for_error(error: &DocuMdError) -> ExitCode {
         DocuMdError::Extraction(_)
         | DocuMdError::Ocr(_)
         | DocuMdError::Render(_)
-        | DocuMdError::Io { .. } => ExitCode::from(1),
+        | DocuMdError::Io { .. }
+        | DocuMdError::BatchFailed { .. } => ExitCode::from(1),
     }
 }
 

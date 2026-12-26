@@ -3,6 +3,7 @@
 mod args;
 mod commands;
 mod output;
+mod pipeline;
 
 use std::process::ExitCode;
 
@@ -19,7 +20,7 @@ fn main() -> ExitCode {
     let result = match cli.command {
         Command::Convert(ref cmd) => commands::convert::run(cmd),
         Command::Inspect(ref cmd) => commands::inspect::run(cmd),
-        Command::Batch(ref cmd) => commands::batch::run(cmd),
+        Command::Batch(ref cmd) => commands::batch::run(cmd, cli.quiet),
         Command::Version => {
             println!("documd {}", env!("CARGO_PKG_VERSION"));
             Ok(())

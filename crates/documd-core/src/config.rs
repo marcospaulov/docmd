@@ -57,6 +57,9 @@ pub struct ConversionConfig {
     pub profile: OutputProfile,
     /// Selective OCR policy.
     pub ocr: OcrMode,
+    /// Optional OCR language code(s) passed to the OCR backend (e.g. `"eng"`, `"por+eng"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ocr_lang: Option<String>,
     /// Whether to include YAML frontmatter metadata at the top of the Markdown document.
     pub include_frontmatter: bool,
     /// Whether to emit `<!-- Page: N -->` markers referencing original PDF pages.
@@ -70,6 +73,7 @@ impl Default for ConversionConfig {
         Self {
             profile: OutputProfile::Standard,
             ocr: OcrMode::Off,
+            ocr_lang: None,
             include_frontmatter: true,
             include_page_markers: true,
             overwrite: false,

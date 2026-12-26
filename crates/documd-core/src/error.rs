@@ -32,6 +32,15 @@ pub enum DocuMdError {
         #[source]
         source: std::io::Error,
     },
+
+    /// One or more files failed during batch processing.
+    #[error("{failed} of {total} file(s) failed during batch conversion")]
+    BatchFailed {
+        /// Number of failed PDF conversions.
+        failed: usize,
+        /// Total number of discovered PDF files.
+        total: usize,
+    },
 }
 
 /// Errors produced while validating inputs, paths, or output guards.
@@ -50,6 +59,17 @@ pub enum ValidationError {
         /// Invalid file path.
         path: PathBuf,
     },
+
+    /// A path expected to be a directory is not a directory.
+    #[error("path is not a directory: '{path}'")]
+    NotADirectory {
+        /// Invalid directory path.
+        path: PathBuf,
+    },
+
+    /// Requested batch worker count is invalid.
+    #[error("invalid concurrency value: --jobs must be at least 1")]
+    InvalidConcurrency,
 
     /// The input file does not start with a valid PDF header (`%PDF-`).
     #[error("file is not a valid PDF document: '{path}'")]
@@ -114,6 +134,15 @@ pub enum OcrError {
     /// OCR was requested but no OCR backend is enabled in this build.
     #[error("OCR is not enabled in this build; rebuild with the 'ocr' feature or use --ocr off")]
     NotEnabled,
+
+    /// An OCR backend is compiled in, but its runtime dependencies are missing or unusable.
+    #[error("OCR backend '{backend}' is unavailable: {reason}")]
+    BackendUnavailable {
+        /// Identifier of the OCR backend.
+        backend: String,
+        /// Actionable explanation of what is missing and how to resolve it.
+        reason: String,
+    },
 
     /// The OCR backend failed while recognizing a page.
     #[error("OCR failed on page {page}: {message}")]

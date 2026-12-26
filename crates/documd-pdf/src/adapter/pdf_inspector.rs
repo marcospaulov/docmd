@@ -21,6 +21,7 @@ use tracing::debug;
 use crate::classifier::classify_document;
 
 const ENGINE_NAME: &str = "pdf-inspector";
+const ENGINE_VERSION: &str = "1.27";
 
 /// PDF extraction and inspection adapter backed by `pdf-inspector`.
 #[derive(Debug, Default, Clone, Copy)]
@@ -42,6 +43,10 @@ struct PageStats {
 impl PdfExtractor for PdfInspectorExtractor {
     fn engine_name(&self) -> &'static str {
         ENGINE_NAME
+    }
+
+    fn engine_version(&self) -> &'static str {
+        ENGINE_VERSION
     }
 
     fn inspect(&self, input: &Path) -> Result<InspectionReport, ExtractionError> {
